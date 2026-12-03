@@ -1,0 +1,114 @@
+name: Build Nex Keyboard iOS (.ipa Gratis)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_appstore:
+        description: "Upload signed .ipa ke App Store Connect (butuh akun Apple Developer berbayar & GitHub Secrets)"
+        required: false
+        default: "false"
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "ios/**"
+      - ".github/workflows/**"
+
+jobs:
+  build-free-ipa:
+    if: ${{ github.event.inputs.upload_to_appstore != 'true' }}
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+
+    steps:
+      - name: Checkout Nex Keyboard
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate NexKeyboard.xcodeproj
+        run: xcodegen generate
+
+      - name: Build iOS App + Keyboard Extension (Unsigned Free)
+        run: |
+          xcodebuild clean build \
+            -project NexKeyboard.xcodeproj \
+            -scheme NexKeyboard \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package NexKeyboard-iOS-unsigned.ipa
+        run: |
+          rm -rf build/Payload build/NexKeyboard-iOS-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/NexKeyboard.app build/Payload/
+          cd build && zip -qry NexKeyboard-iOS-unsigned.ipa Payload
+          ls -lh NexKeyboard-iOS-unsigned.ipa
+
+      - name: Upload File .ipa (Siap Download Gratis)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexKeyboard-iOS-unsigned-ipa
+          path: ios/build/NexKeyboard-iOS-unsigned.ipa
+          retention-days: 30
+
+  upload-appstore-paid:
+    if: ${{ github.event.inputs.upload_to_appstore == 'true' }}
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+
+    steps:
+      - name: Checkout Nex Keyboard
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate NexKeyboard.xcodeproj
+        run: xcodegen generate
+
+      - name: Archive & Upload ke App Store Connect
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          API_KEY_B64: ${{ secrets.APP_STORE_CONNECT_API_KEY_B64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$API_KEY_B64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+          xcodebuild archive \
+            -project NexKeyboard.xcodeproj \
+            -scheme NexKeyboard \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/NexKeyboard.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            -allowProvisioningUpdates
+
+          xcodebuild -exportArchive \
+            -archivePath build/NexKeyboard.xcarchive \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/ipa \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            -allowProvisioningUpdates
+
+          xcrun altool --upload-app \
+            --type ios \
+            --file build/ipa/NexKeyboard.ipa \
+            --apiKey "$KEY_ID" \
+            --apiIssuer "$ISSUER_ID"

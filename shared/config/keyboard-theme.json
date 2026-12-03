@@ -1,0 +1,24 @@
+{
+  "brand": {
+    "name": "NEX Keyboard",
+    "accent": "#2563EB",
+    "accentPressed": "#1D4ED8",
+    "accentSoft": "#DBEAFE"
+  },
+  "default": {
+    "keyboardBg": "#F1F5FB",
+    "toolbarBg": "#E6EEF9",
+    "keyBg": "#FFFFFF",
+    "keyPressedBg": "#DBEAFE",
+    "keyListBorder": "#2563EB",
+    "keyShadow": "#CBD8EE",
+    "specialKeyBg": "#DCE7F7",
+    "specialKeyPressedBg": "#C7D9F3",
+    "specialKeyBorder": "#BFDBFE",
+    "keyText": "#0F172A",
+    "keyHintText": "#475569",
+    "translateCardBg": "#FFFFFF",
+    "translateInputBg": "#F4F7FC",
+    "border": "#CBD8EE"
+  }
+}

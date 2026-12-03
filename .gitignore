@@ -1,0 +1,16 @@
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+
+# iOS / Xcode
+ios/build/
+ios/*.xcodeproj/
+ios/xcuserdata/
+*.ipa
+*.xcarchive
+.DS_Store

@@ -1,0 +1,38 @@
+{
+  "defaultSource": "id",
+  "defaultTarget": "en",
+  "defaultStyle": "slang",
+  "defaultGender": "male",
+  "defaultStage": "kenalan",
+  "defaultMood": "chill",
+  "genders": [
+    { "id": "male", "label": "Cowo" },
+    { "id": "female", "label": "Cewe" }
+  ],
+  "stages": [
+    { "id": "kenalan", "label": "Kenalan", "desc": "Baru kenal" },
+    { "id": "pdkt", "label": "PDKT", "desc": "Pendekatan" },
+    { "id": "gebetan", "label": "Gebetan", "desc": "Hubungan dekat" }
+  ],
+  "moods": [
+    { "id": "chill", "label": "Santai" },
+    { "id": "romantic", "label": "Romantis" },
+    { "id": "playful", "label": "Goda" },
+    { "id": "kangen", "label": "Kangen" },
+    { "id": "sedih", "label": "Sedih" },
+    { "id": "kesal", "label": "Kesal" }
+  ],
+  "languages": [
+    { "code": "auto", "name": "Deteksi", "short": "AUTO", "allowAsTarget": false },
+    { "code": "id", "name": "Indonesia", "short": "ID", "allowAsTarget": true },
+    { "code": "en", "name": "English", "short": "EN", "allowAsTarget": true },
+    { "code": "zh", "name": "Mandarin", "short": "ZH", "allowAsTarget": true },
+    { "code": "ja", "name": "Jepang", "short": "JA", "allowAsTarget": true },
+    { "code": "ko", "name": "Korea", "short": "KO", "allowAsTarget": true },
+    { "code": "ar", "name": "Arab", "short": "AR", "allowAsTarget": true },
+    { "code": "ms", "name": "Melayu", "short": "MS", "allowAsTarget": true },
+    { "code": "th", "name": "Thailand", "short": "TH", "allowAsTarget": true },
+    { "code": "vi", "name": "Vietnam", "short": "VI", "allowAsTarget": true },
+    { "code": "es", "name": "Spanyol", "short": "ES", "allowAsTarget": true }
+  ]
+}

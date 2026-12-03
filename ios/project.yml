@@ -1,0 +1,59 @@
+name: NexKeyboard
+options:
+  bundleIdPrefix: com.nexmedia
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "2"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+targets:
+  NexKeyboardApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: NexKeyboardApp
+      - path: Shared
+    info:
+      path: NexKeyboardApp/Info.plist
+    entitlements:
+      path: NexKeyboardApp/NexKeyboardApp.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexmedia.keyboard
+        PRODUCT_NAME: NexKeyboard
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - target: NexKeyboardExtension
+        embed: true
+
+  NexKeyboardExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NexKeyboardExtension
+      - path: Shared
+    info:
+      path: NexKeyboardExtension/Info.plist
+    entitlements:
+      path: NexKeyboardExtension/NexKeyboardExtension.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexmedia.keyboard.extension
+        PRODUCT_NAME: NexKeyboardExtension
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  NexKeyboard:
+    build:
+      targets:
+        NexKeyboardApp: all
+        NexKeyboardExtension: all
+    archive:
+      config: Release

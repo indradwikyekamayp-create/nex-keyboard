@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NEX Keyboard</string>
+    <string name="ime_name">NEX Keyboard (Translate)</string>
+    <string name="subtype_id">Indonesia (QWERTY)</string>
+    <string name="subtype_en">English (US)</string>
+    <string name="translate_placeholder">Ketik teks untuk diterjemahkan…</string>
+    <string name="translate_button">Terjemahkan</string>
+    <string name="insert_button">Kirim</string>
+    <string name="setup_title">NEX Keyboard</string>
+    <string name="setup_subtitle">Keyboard ringan dengan fitur Instant Translate untuk Android &amp; iOS.</string>
+    <string name="step_enable">1. Aktifkan NEX Keyboard di Pengaturan</string>
+    <string name="step_select">2. Pilih NEX Keyboard sebagai Default</string>
+    <string name="playground_hint">Coba ketik di sini untuk menguji NEX Keyboard…</string>
+</resources>

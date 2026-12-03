@@ -1,0 +1,3784 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEX Keyboard — Interactive UI Preview (Android & iOS)</title>
+  <style>
+    :root {
+      --page-bg: #eef3fb;
+      --page-card: #ffffff;
+      --page-text: #0f172a;
+      --page-muted: #475569;
+
+      /* Unified White & NEX Blue Keyboard Tokens */
+      --accent: #2563eb;
+      --accent-pressed: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --kb-bg: #f1f5fb;
+      --kb-toolbar: #e6eef9;
+      --key-bg: #ffffff;
+      --key-pressed: #dbeafe;
+      --kb-key-list: #2563eb;
+      --key-special: #dce7f7;
+      --key-special-pressed: #c7d9f3;
+      --kb-special-border: #bfdbfe;
+      --key-text: #0f172a;
+      --key-hint: #475569;
+      --key-shadow: #cbd8ee;
+      --translate-card: #ffffff;
+      --translate-input: #f4f7fc;
+      --border: #cbd8ee;
+
+      /* Chat Mockup Tokens */
+      --chat-bg: #f8fafc;
+      --chat-header: #ffffff;
+      --bubble-in: #ffffff;
+      --bubble-out: #2563eb;
+      --bubble-out-text: #ffffff;
+      --input-bar: #ffffff;
+
+      /* Dynamic Engine Variables */
+      --key-radius: 8px;
+      --key-gap: 5px;
+      --row-height: 44px;
+      --kb-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --kb-opacity: 1;
+      --kb-backdrop: none;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #eaf0fb 100%);
+      color: var(--page-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 32px;
+      gap: 18px;
+    }
+
+    /* Top Control Bar */
+    .controls {
+      width: 100%;
+      max-width: 820px;
+      background: #ffffff;
+      border: 1px solid #cbd8ee;
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.5px;
+    }
+
+    .brand h1 { font-size: 15px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--page-muted); }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5fb;
+      border: 1px solid #cbd8ee;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--page-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg button.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    /* Main Workspace Layout */
+    .stage {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      width: 100%;
+      max-width: 820px;
+    }
+
+    /* Phone Mockup */
+    .phone {
+      width: 390px;
+      max-width: 100%;
+      border-radius: 38px;
+      background: #05080f;
+      padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      user-select: none;
+    }
+
+    .screen {
+      border-radius: 30px;
+      overflow: hidden;
+      background: var(--chat-bg);
+      color: var(--key-text);
+      display: flex;
+      flex-direction: column;
+      height: 740px;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 30px;
+      padding: 0 18px;
+      background: var(--chat-header);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--key-text);
+    }
+
+    /* Chat Header */
+    .chat-header {
+      background: var(--chat-header);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .chat-title { font-size: 14px; font-weight: 700; }
+    .chat-sub { font-size: 11px; color: var(--key-hint); }
+
+    /* Chat Feed */
+    .chat-feed {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.4;
+      word-break: break-word;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .bubble.in {
+      align-self: flex-start;
+      background: var(--bubble-in);
+      color: var(--key-text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.out {
+      align-self: flex-end;
+      background: var(--bubble-out);
+      color: var(--bubble-out-text);
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble-meta {
+      display: block;
+      font-size: 10px;
+      opacity: 0.72;
+      margin-top: 3px;
+      text-align: right;
+    }
+
+    /* Chat Input Bar */
+    .chat-input-bar {
+      background: var(--input-bar);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-input-box {
+      flex: 1;
+      min-height: 36px;
+      max-height: 76px;
+      overflow-y: auto;
+      background: var(--translate-input);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px 13px;
+      font-size: 13.5px;
+      line-height: 1.3;
+      color: var(--key-text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .chat-input-box.empty::before {
+      content: "Tulis pesan...";
+      color: var(--key-hint);
+    }
+
+    .caret {
+      display: inline-block;
+      width: 1.8px;
+      height: 15px;
+      background: var(--accent);
+      vertical-align: -2px;
+      margin-left: 1px;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    .send-chat-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ================= NEX KEYBOARD UI ================= */
+    .keyboard {
+      background-color: var(--kb-bg);
+      background-image: var(--kb-backdrop);
+      background-size: cover;
+      background-position: center;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 6px;
+      position: relative;
+      transform: translateZ(0);
+      will-change: transform, opacity;
+    }
+
+    /* Toolbar Strip */
+    .kb-toolbar {
+      height: 42px;
+      margin: 6px 8px 0;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--kb-toolbar);
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      gap: 4px;
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .translate-pill {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .translate-pill svg,
+    .tool-icon svg,
+    .emoji-pill svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .emoji-pill {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .gif-pill {
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .translate-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .suggestions {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      overflow: hidden;
+      gap: 4px;
+    }
+
+    .suggestion-btn {
+      border: none;
+      background: transparent;
+      color: var(--key-hint);
+      font-size: 12.5px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .suggestion-btn.primary {
+      color: var(--key-text);
+      font-weight: 600;
+    }
+
+    .suggestion-btn:hover { background: rgba(128, 128, 128, 0.14); }
+
+    .tool-icon {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      color: var(--key-text);
+    }
+
+    .tool-icon:hover { background: rgba(128, 128, 128, 0.14); }
+
+    /* Emoji Picker Layout */
+    .emoji-cats {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin: 0 2px 6px;
+      padding: 3px 5px;
+      background: var(--kb-toolbar);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .emoji-cat-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .emoji-cat-btn {
+      border: none;
+      background: transparent;
+      color: var(--key-hint);
+      border-radius: 12px;
+      height: 26px;
+      padding: 0 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+    .emoji-cat-btn.all-tab {
+      flex: 0 0 auto;
+      padding: 0 10px;
+    }
+    .emoji-cat-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+    .emoji-cat-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .emoji-scroll {
+      max-height: 140px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      padding: 2px;
+    }
+    .emoji-grid-btn {
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      height: 34px;
+      font-size: 20px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .emoji-grid-btn:hover { background: var(--key-pressed); }
+    .emoji-recent-wrap {
+      margin-top: 4px;
+      padding: 4px 4px 2px;
+      border-top: 1px solid var(--border);
+    }
+    .emoji-recent-title {
+      font-size: 10.5px;
+      color: var(--key-hint);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .emoji-recent-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .emoji-recent-list {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .emoji-recent-list::-webkit-scrollbar { display: none; }
+    .emoji-clear-btn {
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      border-radius: 999px;
+      height: 26px;
+      padding: 0 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Modern Translate Mode Layout */
+    .tr-filter-row, .tr-tones-row, .tr-quick-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tr-filter-row::-webkit-scrollbar,
+    .tr-tones-row::-webkit-scrollbar,
+    .tr-quick-row::-webkit-scrollbar { display: none; }
+    .tr-filter-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .tr-tone-chip {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tr-tone-chip.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .tr-card {
+      background: var(--translate-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .tr-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tr-card-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--key-hint);
+    }
+    .tr-card-title.accent { color: var(--accent); }
+    .tr-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tr-count {
+      font-size: 10px;
+      color: var(--key-hint);
+    }
+    .tr-mini-btn {
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tr-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .tr-filter-col {
+      height: 27px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .tr-filter-col.accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tr-quick-chip {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Expandable Translate Panel */
+    .translate-panel {
+      margin: 6px 7px 2px;
+      padding: 9px;
+      background: var(--translate-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .translate-panel.open { display: flex; }
+
+    .tr-header {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tr-style-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .lang-select {
+      background: var(--key-special);
+      color: var(--key-text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 7px;
+      cursor: pointer;
+      outline: none;
+    }
+    .lang-select option {
+      background: var(--select-opt-bg, #0f172a);
+      color: var(--select-opt-text, #f8fafc);
+    }
+
+    .swap-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 800;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .swap-btn:hover { background: var(--accent-soft); }
+
+    .gender-toggle {
+      display: inline-flex;
+      background: var(--translate-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .gender-btn {
+      border: none;
+      background: transparent;
+      color: var(--key-hint);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .gender-btn.active-male,
+    .gender-btn.active-female {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .stage-pill {
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .tone-pill {
+      margin-left: auto;
+      border: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .slang-tag {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+
+    .close-tr {
+      border: none;
+      background: transparent;
+      color: var(--key-hint);
+      font-size: 13px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tr-body {
+      display: flex;
+      align-items: stretch;
+      gap: 7px;
+    }
+
+    .tr-display {
+      flex: 1;
+      background: var(--translate-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 9px;
+      min-height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .tr-source {
+      font-size: 12px;
+      color: var(--key-text);
+      word-break: break-word;
+    }
+
+    .tr-source.placeholder { color: var(--key-hint); }
+
+    .tr-result {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-word;
+    }
+
+    .tr-commit {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+
+    .tr-commit:hover { background: var(--accent-pressed); }
+
+    /* Key Rows + Swipe Coret-Coret Stage */
+    .keys-stage {
+      position: relative;
+      width: 100%;
+    }
+    .swipe-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 18;
+    }
+    .keys-grid {
+      padding: 7px 4px 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--kb-font);
+      margin: 0 auto;
+      transition: width 0.15s ease;
+    }
+
+    .key-row {
+      display: flex;
+      justify-content: center;
+      gap: var(--key-gap);
+      height: var(--row-height);
+    }
+
+    .key-row.row-2-indent { padding: 0 15px; }
+
+    .key {
+      position: relative;
+      flex: 1;
+      border: 1.2px solid var(--kb-key-list);
+      border-radius: var(--key-radius);
+      background-color: var(--key-bg);
+      background-size: cover;
+      background-position: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--key-text);
+      font-family: var(--kb-font);
+      opacity: var(--kb-opacity);
+      font-size: 19px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      will-change: transform;
+      touch-action: none;
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    [data-platform="ios"] .key {
+      border-radius: 6px;
+      font-size: 20px;
+    }
+
+    .key:active, .key.pressed {
+      background: var(--key-pressed);
+      transform: scale(0.92);
+    }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.65); }
+      50% { box-shadow: 0 0 0 7px rgba(244, 114, 182, 0); }
+    }
+    .panel-anim { animation: panelIn 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
+    .settings-anim { animation: slideInRight 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+    .mic-listening {
+      background: var(--accent) !important;
+      color: #ffffff !important;
+      animation: pulseMic 1.1s infinite;
+    }
+
+    .key .hint {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 9px;
+      color: var(--key-hint);
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .key.special {
+      background: var(--key-special);
+      border: 1px solid var(--kb-special-border);
+      box-shadow: 0 1.5px 0 var(--key-shadow);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .key.special:active, .key.special.pressed { background: var(--key-special-pressed); }
+
+    .key.shift-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .key.action {
+      background: var(--accent);
+      border: 1px solid var(--accent-pressed);
+      box-shadow: 0 1.5px 0 var(--accent-pressed);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .key.action:active { background: var(--accent-pressed); }
+
+    .key.space {
+      font-size: 12px;
+      color: var(--key-hint);
+      font-weight: 600;
+    }
+
+    .key.emoji-cell { font-size: 22px; }
+
+    /* Pop-up Magnified Key Preview */
+    .key-popup {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      min-width: 44px;
+      height: 50px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: var(--key-bg);
+      color: var(--key-text);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      font-size: 24px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Bottom OS Navigation Indicator */
+    .os-footer {
+      height: 22px;
+      background-color: var(--kb-bg);
+      background-image: var(--kb-backdrop);
+      background-size: cover;
+      background-position: bottom center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .home-pill {
+      width: 118px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--key-hint);
+      opacity: 0.45;
+    }
+
+    /* Side Info Panel */
+    .side-panel {
+      width: 340px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd8ee;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--page-text);
+    }
+
+    .card p, .card li {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--page-muted);
+    }
+
+    .card ul { padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .demo-chip {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .demo-chip:hover {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .badge-info {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      margin-bottom: 8px;
+    }
+
+    /* Prediction Bar & Inline Quick Strip */
+    .pred-bar, .quick-inline-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 2px 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pred-bar::-webkit-scrollbar, .quick-inline-strip::-webkit-scrollbar { display: none; }
+    .pred-chip {
+      flex: 1;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--key-special);
+      color: var(--key-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 0 8px;
+    }
+    .quick-pill {
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .quick-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Interactive 10-Menu Settings Panel */
+    .settings-shell {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 18px;
+      border: 1px solid #243652;
+      padding: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+    }
+    .settings-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #243652;
+      margin-bottom: 10px;
+    }
+    .settings-back {
+      border: 1px solid #2d4463;
+      background: #162032;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .settings-menu-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .set-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #162032;
+      border: 1px solid #243652;
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .set-menu-item:hover {
+      border-color: #38bdf8;
+      background: #1b2940;
+    }
+    .set-menu-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #132a4a;
+      color: #38bdf8;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #162032;
+      border: 1px solid #243652;
+    }
+    .set-row-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #162032;
+      border: 1px solid #243652;
+    }
+    .set-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
+    .set-sub { font-size: 11px; color: #94a3b8; }
+    .set-switch {
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: #334155;
+      position: relative;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .set-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.15s;
+    }
+    .set-switch.on { background: #38bdf8; }
+    .set-switch.on::after { transform: translateX(18px); }
+    .set-slider { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .set-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .set-choice-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #2d4463;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .set-choice-btn.active {
+      background: #38bdf8;
+      color: #0b1120;
+      border-color: #38bdf8;
+    }
+    .set-theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .set-theme-card {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #2d4463;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .set-theme-card.active { border-color: #38bdf8; background: #132a4a; }
+    .set-theme-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    /* Dedicated HD Theme Gallery inside Keyboard */
+    .theme-gallery-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--key-text);
+    }
+    .theme-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      max-height: 186px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .theme-gallery-card {
+      border-radius: 12px;
+      padding: 7px;
+      border: 1.5px solid var(--border);
+      background: var(--translate-card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease;
+    }
+    .theme-gallery-card:hover { transform: translateY(-1px); }
+    .theme-gallery-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(244, 114, 182, 0.25);
+    }
+    .theme-mini-canvas {
+      height: 50px;
+      border-radius: 8px;
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .theme-mini-keys {
+      display: flex;
+      gap: 3px;
+    }
+    .theme-mini-k {
+      width: 17px;
+      height: 16px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .theme-mini-space {
+      width: 64px;
+      height: 11px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .theme-gallery-done {
+      margin-top: 6px;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+    .net-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #132a4a;
+      color: #38bdf8;
+    }
+    .net-pill.offline { background: #334155; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Controls -->
+  <div class="controls">
+    <div class="brand">
+      <div class="brand-badge">NX</div>
+      <div>
+        <h1>NEX Keyboard — UI Preview</h1>
+        <p>Prototipe interaktif untuk Android (Kotlin) &amp; iOS (SwiftUI)</p>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span id="previewNetBadge" class="net-pill">● Online</span>
+      <button id="btnResetSettingsTop" class="settings-back" title="Reset semua pengaturan ke awal">Reset Pengaturan</button>
+      <div class="seg" role="group" aria-label="Platform">
+        <button id="platAndroid" class="active">Android</button>
+        <button id="platIos">iOS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage -->
+  <div class="stage">
+    <!-- Phone Mockup -->
+    <div class="phone" id="phoneFrame" data-platform="android">
+      <div class="screen">
+        <div class="status-bar">
+          <span>12:00</span>
+          <span id="osLabel">Android - NEX IME</span>
+          <span>5G 100%</span>
+        </div>
+
+        <div class="chat-header">
+          <div class="avatar">AL</div>
+          <div>
+            <div class="chat-title">Alex</div>
+            <div class="chat-sub">Online - Simulasi Chat</div>
+          </div>
+        </div>
+
+        <div class="chat-feed" id="chatFeed">
+          <div class="bubble in">
+            Hey! Are you free later today?
+            <span class="bubble-meta">11:58</span>
+          </div>
+          <div class="bubble out">
+            Hey, sure. I'm free after 7 PM.
+            <span class="bubble-meta">11:59</span>
+          </div>
+        </div>
+
+        <div class="chat-input-bar">
+          <div id="chatInput" class="chat-input-box empty"></div>
+          <button id="btnSendChat" class="send-chat-btn" style="width:auto;padding:0 12px;font-size:12px;font-weight:700;">Kirim</button>
+        </div>
+
+        <!-- NEX KEYBOARD -->
+        <div class="keyboard">
+          <!-- Top Toolbar -->
+          <div class="kb-toolbar">
+            <button id="btnVoiceInput" class="tool-icon" title="Ketik Suara (Voice)" style="background:var(--accent-soft);color:var(--accent);border-radius:999px;width:30px;height:30px;">
+              <svg viewBox="0 0 24 24"><path d="M12,14C13.66,14 15,12.66 15,11V5C15,3.34 13.66,2 12,2C10.34,2 9,3.34 9,5V11C9,12.66 10.34,14 12,14ZM17.3,11C17.3,14 14.76,16.1 12,16.1C9.24,16.1 6.7,14 6.7,11H5C5,14.41 7.72,17.23 11,17.72V21H13V17.72C16.28,17.23 19,14.41 19,11H17.3Z"/></svg>
+            </button>
+            <button id="btnToggleTranslate" class="translate-pill">
+              <svg viewBox="0 0 24 24"><path d="M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07ZM18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10ZM15.88,17L17.5,12.67L19.12,17H15.88Z"/></svg>
+              <span>Translate</span>
+            </button>
+            <div class="toolbar-sep"></div>
+            <button id="btnEmojiMode" class="emoji-pill">
+              <svg viewBox="0 0 24 24"><path d="M11.99,2C6.47,2 2,6.48 2,12C2,17.52 6.47,22 11.99,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 11.99,2ZM12,20C7.58,20 4,16.42 4,12C4,7.58 7.58,4 12,4C16.42,4 20,7.58 20,12C20,16.42 16.42,20 12,20ZM15.5,11C16.33,11 17,10.33 17,9.5C17,8.67 16.33,8 15.5,8C14.67,8 14,8.67 14,9.5C14,10.33 14.67,11 15.5,11ZM8.5,11C9.33,11 10,10.33 10,9.5C10,8.67 9.33,8 8.5,8C7.67,8 7,8.67 7,9.5C7,10.33 7.67,11 8.5,11ZM12,17.5C14.33,17.5 16.31,16.04 17.11,14H6.89C7.69,16.04 9.67,17.5 12,17.5Z"/></svg>
+              <span>Emoji</span>
+            </button>
+            <div class="toolbar-sep"></div>
+            <button id="btnGifMode" class="gif-pill" title="GIF">GIF</button>
+            <div style="flex:1"></div>
+            <button id="btnClipboardHistory" class="tool-icon" title="Clipboard">
+              <svg viewBox="0 0 24 24"><path d="M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5C3.9,3 3,3.9 3,5V19C3,20.1 3.9,21 5,21H19C20.1,21 21,20.1 21,19V5C21,3.9 20.1,3 19,3ZM12,3C12.55,3 13,3.45 13,4C13,4.55 12.55,5 12,5C11.45,5 11,4.55 11,4C11,3.45 11.45,3 12,3ZM19,19H5V5H7V7H17V5H19V19ZM7,11H17V13H7V11ZM7,15H14V17H7V15Z"/></svg>
+            </button>
+            <button id="btnThemePicker" class="tool-icon" title="Tema">
+              <svg viewBox="0 0 24 24"><path d="M16,4L13.5,6.5C12.6,7.4 11.4,7.4 10.5,6.5L8,4L3,7V12L6,10.5V20H18V10.5L21,12V7L16,4ZM16,18H8V8.5L5.2,9.8L5,8.2L7.7,6.6C9.5,8.5 14.5,8.5 16.3,6.6L19,8.2L18.8,9.8L16,8.5V18Z"/></svg>
+            </button>
+            <button id="btnSettings" class="tool-icon" title="Pengaturan">
+              <svg viewBox="0 0 24 24"><path d="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.68 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4H10.08C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12C4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6H13.92C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94ZM12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z"/></svg>
+            </button>
+          </div>
+
+          <!-- Expandable Translate Bar -->
+          <div id="translatePanel" class="translate-panel open">
+            <div class="tr-header">
+              <select id="srcLang" class="lang-select" style="flex:1;min-width:0;">
+                <option value="id" selected>Indonesia</option>
+                <option value="en">English</option>
+                <option value="ja">Jepang</option>
+                <option value="ko">Korea</option>
+                <option value="zh">Mandarin</option>
+                <option value="ar">Arab</option>
+              </select>
+              <button id="btnSwap" class="swap-btn" title="Tukar Bahasa">⇄</button>
+              <select id="tgtLang" class="lang-select" style="flex:1;min-width:0;">
+                <option value="en" selected>English</option>
+                <option value="id">Indonesia</option>
+                <option value="ja">Jepang</option>
+                <option value="ko">Korea</option>
+                <option value="zh">Mandarin</option>
+                <option value="ar">Arab</option>
+              </select>
+              <button id="btnToggleFilter" class="tr-mini-btn" style="color:var(--accent);" title="Tampilkan/Sembunyikan Filter">Filter ▾</button>
+              <button id="btnHistoryTr" class="tr-mini-btn" title="Riwayat">🕒</button>
+              <button id="btnCloseTr" class="close-tr" style="width:20px;flex-shrink:0;font-size:12px;font-weight:700;" title="Tutup Translate">✕</button>
+            </div>
+
+            <div id="trFilterSection" style="display:none;">
+              <div class="tr-filter-grid">
+                <button id="btnGenderCycle" class="tr-filter-col accent" title="Gender">Cewe ▾</button>
+                <button id="btnTone" class="tr-filter-col accent" title="Mood">Santai ▾</button>
+                <button id="btnStage" class="tr-filter-col" title="Relations">PDKT ▾</button>
+              </div>
+            </div>
+
+            <div class="tr-card">
+              <div class="tr-card-head">
+                <span id="trSrcHead" class="tr-card-title">Teks asli (Indonesia)</span>
+                <div class="tr-card-actions">
+                  <span id="trCharCount" class="tr-count">0 huruf</span>
+                  <button id="btnClearTr" class="tr-mini-btn" title="Hapus teks">✕</button>
+                </div>
+              </div>
+              <div id="trSource" class="tr-source placeholder">Ketik teks untuk diterjemahkan...</div>
+            </div>
+
+            <div class="tr-card">
+              <div class="tr-card-head">
+                <span id="trTgtHead" class="tr-card-title accent">Terjemahan (English)</span>
+                <div class="tr-card-actions">
+                  <button id="btnCopyTr" class="tr-mini-btn">Salin</button>
+                  <button id="btnCommitTr" class="tr-commit" style="height:22px;padding:0 9px;font-size:10.5px;">Pakai</button>
+                </div>
+              </div>
+              <div id="trResult" class="tr-result" style="display:none;"></div>
+            </div>
+
+            <div id="trQuickSuggestions" class="tr-quick-row"></div>
+          </div>
+
+          <!-- Keys Grid + Swipe Coret-Coret Overlay -->
+          <div id="keysStage" class="keys-stage">
+            <div id="keysGrid" class="keys-grid"></div>
+            <canvas id="swipeCanvas" class="swipe-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="os-footer">
+          <div class="home-pill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side Panel: Interactive 10-Menu Settings Hub -->
+    <div class="side-panel">
+      <div class="settings-shell">
+        <div class="settings-topbar">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button id="btnSettingsBack" class="settings-back" style="display:none;">‹ Kembali</button>
+            <div>
+              <div id="settingsTitle" style="font-size:15px;font-weight:800;">Pengaturan Keyboard (10 Menu)</div>
+              <div id="settingsSub" style="font-size:11px;color:#94a3b8;">Semua pengaturan tersimpan otomatis &amp; langsung aktif di keyboard</div>
+            </div>
+          </div>
+          <span id="settingsNetStatus" class="net-pill">● Online</span>
+        </div>
+        <div id="settingsBody" class="settings-menu-grid"></div>
+      </div>
+
+      <div class="card">
+        <span class="badge-info">UJI CEPAT TERJEMAHAN &amp; SHORTCUT</span>
+        <p style="margin-bottom:6px;">Klik kalimat untuk uji Translate, atau coba ketik <code>otw</code> lalu Spasi untuk uji <strong>Auto Expand</strong>:</p>
+        <div class="demo-chips">
+          <button class="demo-chip" data-src="id" data-tgt="en" data-phrase="halo kamu lagi ngapain sekarang">ID: halo kamu lagi ngapain sekarang</button>
+          <button class="demo-chip" data-src="id" data-tgt="en" data-phrase="makasih ya aku kangen banget sama kamu">ID: makasih ya aku kangen banget</button>
+          <button class="demo-chip" data-src="en" data-tgt="id" data-phrase="hey, what are you doing right now?">EN: hey, what are you doing right now?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      platform: 'android',
+      mode: 'qwerty', // qwerty | symbols | symbols_more
+      shifted: false,
+      capsLock: false,
+      lastShiftTime: 0,
+      translateOpen: true,
+      sourceLang: 'id',
+      targetLang: 'en',
+      gender: 'female', // male | female
+      stageIndex: 1, // 0=Kenalan, 1=PDKT, 2=Gebetan
+      emojiCategory: 'all',
+      recentEmojis: ['😍','❤️','😂','👍','🎉','👑','🔥','👏'],
+      stages: [
+        { id: 'kenalan', label: 'Kenalan' },
+        { id: 'pdkt', label: 'PDKT' },
+        { id: 'gebetan', label: 'Gebetan' }
+      ],
+      moodIndex: 0,
+      moods: [
+        { id: 'chill', label: 'Santai' },
+        { id: 'romantic', label: 'Romantis' },
+        { id: 'playful', label: 'Goda' },
+        { id: 'kangen', label: 'Kangen' },
+        { id: 'sedih', label: 'Sedih' },
+        { id: 'kesal', label: 'Kesal' }
+      ],
+      chatText: '',
+      trInput: 'halo kamu lagi ngapain sekarang',
+      trOutput: '',
+      onlineTimer: null
+    };
+
+    const SLANG_REPLACEMENTS = [
+      [/\bwhat do you mean\b/gi, 'wdym'],
+      [/\bwhat does that mean\b/gi, 'wdym'],
+      [/\bwhat are you doing\b/gi, 'wyd'],
+      [/\bwhat is up\b/gi, 'wassup'],
+      [/\bhow are you doing\b/gi, 'hru'],
+      [/\bhow are you\b/gi, 'how r u'],
+      [/\bwhere are you\b/gi, 'where r u'],
+      [/\bI love you so much\b/gi, 'ilysm'],
+      [/\bI love you\b/gi, 'ily'],
+      [/\bI miss you so much\b/gi, 'i miss u sm'],
+      [/\bI miss you\b/gi, 'i miss u'],
+      [/\bI like you\b/gi, 'i like u'],
+      [/\bdo you like\b/gi, 'do u like'],
+      [/\bdo you want\b/gi, 'do u want'],
+      [/\bdo you have\b/gi, 'do u have'],
+      [/\bdo you know\b/gi, 'do u know'],
+      [/\bwhat do you think\b/gi, 'wdyt'],
+      [/\bwhat is your\b/gi, "what's ur"],
+      [/\bare you okay\b/gi, 'r u ok'],
+      [/\bare you sure\b/gi, 'r u sure'],
+      [/\bare you free\b/gi, 'r u free'],
+      [/\bI don't know\b/gi, 'idk'],
+      [/\bI don't care\b/gi, 'idc'],
+      [/\bthank you so much\b/gi, 'tysm'],
+      [/\bthank you\b/gi, 'ty'],
+      [/\bthanks\b/gi, 'thx'],
+      [/\bsee you later\b/gi, 'cya'],
+      [/\bsee you\b/gi, 'cya'],
+      [/\btalk to you later\b/gi, 'ttyl'],
+      [/\byou are\b/gi, 'ur'],
+      [/\bI am\b/gi, 'im'],
+      [/\bI will\b/gi, 'ill'],
+      [/\bI have\b/gi, 'ive'],
+      [/\bcannot\b/gi, 'cant'],
+      [/\bdo not\b/gi, 'dont'],
+      [/\bdoes not\b/gi, 'doesnt'],
+      [/\bdid not\b/gi, 'didnt'],
+      [/\bwhat is\b/gi, 'whats'],
+      [/\bthat is\b/gi, 'thats'],
+      [/\byou\b/gi, 'u'],
+      [/\byour\b/gi, 'ur'],
+      [/\byours\b/gi, 'urs'],
+      [/\bgoing to\b/gi, 'gonna'],
+      [/\bwant to\b/gi, 'wanna'],
+      [/\bhave to\b/gi, 'gotta'],
+      [/\bgot to\b/gi, 'gotta'],
+      [/\bkind of\b/gi, 'kinda'],
+      [/\blet me\b/gi, 'lemme'],
+      [/\bgive me\b/gi, 'gimme'],
+      [/\bcome on\b/gi, 'cmon'],
+      [/\bbecause\b/gi, 'cuz'],
+      [/\bprobably\b/gi, 'prolly'],
+      [/\bdefinitely\b/gi, 'def'],
+      [/\bto be honest\b/gi, 'tbh'],
+      [/\bby the way\b/gi, 'btw'],
+      [/\bright now\b/gi, 'rn'],
+      [/\bfor real\b/gi, 'fr fr'],
+      [/\bfor sure\b/gi, 'fs'],
+      [/\boh my god\b/gi, 'omg'],
+      [/\breally\b/gi, 'rly'],
+      [/\byes\b/gi, 'yea'],
+      [/\byeah\b/gi, 'yea'],
+      [/\bplease\b/gi, 'pls'],
+      [/\btomorrow\b/gi, 'tmrw'],
+      [/\btonight\b/gi, 'tonite'],
+      [/\btoday\b/gi, 'tdy'],
+      [/\bpeople\b/gi, 'ppl'],
+      [/\babout\b/gi, 'abt'],
+      [/\bforever\b/gi, '4ever'],
+      [/\blater\b/gi, 'l8r'],
+      [/\bgreat\b/gi, 'gr8'],
+      [/\blove\b/gi, 'luv'],
+      [/\bon my way\b/gi, 'omw'],
+      [/\bbe right back\b/gi, 'brb'],
+      [/\blet me know\b/gi, 'lmk'],
+      [/\bgot to go\b/gi, 'gtg'],
+      [/\bnever mind\b/gi, 'nvm'],
+      [/\bsorry\b/gi, 'sry'],
+      [/\bno problem\b/gi, 'np'],
+      [/\bnot going to lie\b/gi, 'ngl'],
+      [/\bi know right\b/gi, 'ikr'],
+      [/\bof course\b/gi, 'ofc'],
+      [/\bwait a moment\b/gi, 'wait a sec'],
+      [/\bplease wait a moment\b/gi, 'wait a sec pls']
+    ];
+
+    function normalizeIndoChat(text) {
+      let s = text.trim().replace(/\s+/g, ' ');
+      s = s
+        .replace(/\b(km|kmu)\b/gi, 'kamu')
+        .replace(/\b(aq|gw|gue)\b/gi, 'aku')
+        .replace(/\blg\b/gi, 'lagi')
+        .replace(/\b(skrg|skg)\b/gi, 'sekarang')
+        .replace(/\b(udh|sdh|dah)\b/gi, 'sudah')
+        .replace(/\bblm\b/gi, 'belum')
+        .replace(/\bmkn\b/gi, 'makan')
+        .replace(/\b(mksh|makasih|makasi)\b/gi, 'terima kasih')
+        .replace(/\bbgt\b/gi, 'banget')
+        .replace(/\b(ga|gak|gk|nggak|ngga|nda)\b/gi, 'tidak')
+        .replace(/\b(sbntr|bntr|bentar)\b/gi, 'sebentar')
+        .replace(/\bjln\b/gi, 'jalan')
+        .replace(/\b(gpp|gapapa|ga papa|gak papa)\b/gi, 'tidak apa-apa')
+        .replace(/\bsm\b/gi, 'sama')
+        .replace(/\bdmn\b/gi, 'dimana')
+        .replace(/\bkpn\b/gi, 'kapan')
+        .replace(/\bknp\b/gi, 'kenapa')
+        .replace(/\byg\b/gi, 'yang')
+        .replace(/\b(utk|bt)\b/gi, 'untuk')
+        .replace(/\bbsk\b/gi, 'besok')
+        .replace(/\bmlm\b/gi, 'malam')
+        .replace(/\bpgi\b/gi, 'pagi')
+        .replace(/\btdr\b/gi, 'tidur')
+        .replace(/\bkrj\b/gi, 'kerja')
+        .replace(/\bmaen\b/gi, 'main');
+      if (!/^(ya|yah)$/i.test(s)) {
+        s = s.replace(/\b(ya|yah|dong|nih|sih|deh|loh|kok)\b(?=[?!.,\s]*$)/gi, '').trim();
+        s = s.replace(/\b(tunggu sebentar|sebentar|bentar|makasih|terima kasih|maaf|tolong|salam kenal|hati-hati|hati hati)[,\s]+(ya|yah|dong|nih|sih)\b/gi, '$1');
+        s = s.replace(/,\s*(ya|yah|dong|nih|sih)\b/gi, '');
+      }
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    function expandEnglishSlang(text) {
+      let s = text.trim().replace(/\s+/g, ' ');
+      const rules = [
+        [/\bwyd\b/gi, 'what are you doing'],
+        [/\bwdym\b/gi, 'what do you mean'],
+        [/\bwdyt\b/gi, 'what do you think'],
+        [/\bhru\b/gi, 'how are you'],
+        [/\bhow r u\b/gi, 'how are you'],
+        [/\bwhere r u\b/gi, 'where are you'],
+        [/\br u ok\b/gi, 'are you okay'],
+        [/\br u\b/gi, 'are you'],
+        [/\brn\b/gi, 'right now'],
+        [/\btysm\b/gi, 'thank you so much'],
+        [/\b(thxx|thx|ty)\b/gi, 'thank you'],
+        [/\bilysm\b/gi, 'i love you so much'],
+        [/\bily\b/gi, 'i love you'],
+        [/\bmiss u sm\b/gi, 'miss you so much'],
+        [/\bmiss u\b/gi, 'miss you'],
+        [/\bomw\b/gi, 'i am on my way'],
+        [/\bbrb\b/gi, 'be right back'],
+        [/\blmk\b/gi, 'let me know'],
+        [/\bidk\b/gi, 'i do not know'],
+        [/\bidc\b/gi, 'i do not care'],
+        [/\btbh\b/gi, 'to be honest'],
+        [/\bbtw\b/gi, 'by the way'],
+        [/\bngl\b/gi, 'not going to lie'],
+        [/\bofc\b/gi, 'of course'],
+        [/\bgonna\b/gi, 'going to'],
+        [/\bwanna\b/gi, 'want to'],
+        [/\bgotta\b/gi, 'have to'],
+        [/\b(cuz|bc)\b/gi, 'because'],
+        [/\bpls\b/gi, 'please'],
+        [/\b(sryy|sry)\b/gi, 'sorry'],
+        [/\btmrw\b/gi, 'tomorrow'],
+        [/\btonite\b/gi, 'tonight'],
+        [/\btdy\b/gi, 'today'],
+        [/\bl8r\b/gi, 'later'],
+        [/\b(loove|luv)\b/gi, 'love'],
+        [/\bmisss\b/gi, 'miss'],
+        [/\bsooo\b/gi, 'so'],
+        [/\btooo\b/gi, 'too'],
+        [/\b(heyyyyy|heyyy|heyy)\b/gi, 'hey'],
+        [/\b(hiii|hii)\b/gi, 'hi'],
+        [/\bur\b/gi, 'your'],
+        [/\burs\b/gi, 'yours'],
+        [/\bu\b/gi, 'you'],
+        [/\bsm\b/gi, 'so much'],
+        [/\bim\b/gi, 'i am'],
+        [/\bdont\b/gi, 'do not'],
+        [/\bcant\b/gi, 'cannot'],
+        [/\bwhats\b/gi, 'what is']
+      ];
+      for (const [pat, rep] of rules) s = s.replace(pat, rep);
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    const LOCAL_RAW_PHRASES = {
+      'id->en': {
+        'halo kamu lagi ngapain sekarang': 'Hello, what are you doing right now?',
+        'halo kamu lagi ngapain': 'Hello, what are you doing?',
+        'kamu lagi ngapain sekarang': 'What are you doing right now?',
+        'kamu lagi ngapain': 'What are you doing?',
+        'lagi ngapain sekarang': 'What are you doing right now?',
+        'lagi ngapain': 'What are you doing?',
+        'terima kasih aku kangen kamu': 'Thank you, I miss you so much.',
+        'terima kasih aku kangen banget sama kamu': 'Thank you, I miss you so much.',
+        'aku kangen kamu': 'I miss you so much.',
+        'aku kangen banget sama kamu': 'I miss you so much.',
+        'tunggu sebentar': 'Please wait a moment.',
+        'tunggu sebentar aku lagi di jalan': 'Please wait a moment, I am on my way.',
+        'tunggu sebentar aku di jalan': 'Please wait a moment, I am on my way.',
+        'maaf aku telat kamu marah': 'Sorry I am late, are you mad?',
+        'maaf aku telat': 'Sorry I am late.',
+        'halo apa kabar': 'Hello, how are you?',
+        'apa kabar': 'How are you?',
+        'kamu sudah makan belum': 'Have you eaten yet?',
+        'kamu sudah makan': 'Have you eaten yet?',
+        'kamu lagi sibuk tidak': 'Are you busy right now?',
+        'lagi sibuk tidak': 'Are you busy right now?',
+        'salam kenal': 'Nice to meet you.',
+        'hati-hati di jalan': 'Take care on your way.',
+        'hati hati di jalan': 'Take care on your way.',
+        'halo terima kasih sudah mampir': 'Hello, thank you for stopping by.',
+        'selamat pagi': 'Good morning.',
+        'selamat malam': 'Good evening.',
+        'aku suka kamu': 'I like you.',
+        'aku sayang kamu': 'I love you.',
+        'halo': 'Hello',
+        'terima kasih': 'Thank you'
+      },
+      'en->id': {
+        'hello, what are you doing right now': 'Halo, kamu lagi ngapain sekarang?',
+        'hey, what are you doing right now': 'Halo, kamu lagi ngapain sekarang?',
+        'hi, what are you doing right now': 'Hai, kamu lagi ngapain sekarang?',
+        'what are you doing right now': 'Kamu lagi ngapain sekarang?',
+        'what are you doing': 'Kamu lagi ngapain?',
+        'how are you': 'Apa kabar?',
+        'how is it going': 'Apa kabar?',
+        'i miss you so much': 'Aku kangen banget sama kamu.',
+        'i miss you': 'Aku kangen kamu.',
+        'thank you so much': 'Terima kasih banyak.',
+        'thank you': 'Terima kasih.',
+        'please wait a moment': 'Tunggu sebentar ya.',
+        'wait a moment': 'Tunggu sebentar ya.',
+        'i am on my way': 'Aku lagi di jalan.',
+        'sorry i am late': 'Maaf aku telat.',
+        'have you eaten yet': 'Kamu udah makan belum?',
+        'are you busy right now': 'Kamu lagi sibuk nggak?',
+        'nice to meet you': 'Salam kenal ya.',
+        'nice meeting you': 'Salam kenal ya.',
+        'i like you': 'Aku suka kamu.',
+        'i love you': 'Aku sayang kamu.',
+        'i love you so much': 'Aku sayang banget sama kamu.',
+        'good morning': 'Selamat pagi.',
+        'good evening': 'Selamat malam.',
+        'good night': 'Selamat malam.'
+      },
+      'id->ja': {
+        'halo kamu lagi ngapain sekarang': 'こんにちは、今何をしていますか？',
+        'terima kasih aku kangen kamu': 'ありがとう、すごく会いたいです。'
+      },
+      'id->ko': {
+        'halo kamu lagi ngapain sekarang': '안녕하세요, 지금 뭐 하고 있어요?',
+        'terima kasih aku kangen kamu': '고마워요, 정말 보고 싶어요.'
+      }
+    };
+
+    const WORDS_EN = {
+      halo: 'hello', hai: 'hi', terima: 'thank', kasih: 'you', saya: 'i', aku: 'i',
+      kamu: 'you', lagi: 'currently', ngapain: 'doing', apa: 'what',
+      sudah: 'already', belum: 'not yet', mau: 'want to', bisa: 'can', mulai: 'start',
+      sekarang: 'right now', tunggu: 'wait', sebentar: 'a moment', siap: 'ready',
+      pagi: 'morning', malam: 'evening', selamat: 'good', ya: 'yes', tidak: 'no',
+      maaf: 'sorry', kangen: 'miss', banget: 'so much', sangat: 'very', sama: 'with',
+      jalan: 'on the way', di: 'at', telat: 'late', marah: 'mad', suka: 'like',
+      sayang: 'love', makan: 'eat', sibuk: 'busy', tidur: 'sleep', kerja: 'work',
+      besok: 'tomorrow', hari: 'today', ini: 'this'
+    };
+
+    const WORDS_ID = {
+      hello: 'halo', hi: 'hai', hey: 'halo', what: 'apa', are: '', you: 'kamu',
+      your: 'kamu', doing: 'lagi ngapain', right: '', now: 'sekarang', how: 'bagaimana',
+      i: 'aku', am: '', miss: 'kangen', love: 'sayang', like: 'suka', so: 'sangat',
+      much: 'banget', thank: 'terima kasih', please: 'tolong', wait: 'tunggu',
+      a: '', moment: 'sebentar', sorry: 'maaf', late: 'telat', on: 'di', my: '',
+      way: 'jalan', good: 'selamat', morning: 'pagi', evening: 'malam', night: 'malam',
+      busy: 'sibuk', eat: 'makan', eaten: 'udah makan', yet: 'belum', yes: 'ya',
+      no: 'tidak', okay: 'oke', today: 'hari ini', tomorrow: 'besok', tonight: 'malam ini'
+    };
+
+    const translationCache = new Map();
+
+    const phoneFrame = document.getElementById('phoneFrame');
+    const osLabel = document.getElementById('osLabel');
+    const chatFeed = document.getElementById('chatFeed');
+    const chatInput = document.getElementById('chatInput');
+    const keysGrid = document.getElementById('keysGrid');
+    const translatePanel = document.getElementById('translatePanel');
+    const btnToggleTranslate = document.getElementById('btnToggleTranslate');
+    const btnEmojiMode = document.getElementById('btnEmojiMode');
+    const srcLangEl = document.getElementById('srcLang');
+    const tgtLangEl = document.getElementById('tgtLang');
+    const btnGenderCycle = document.getElementById('btnGenderCycle');
+    const btnStage = document.getElementById('btnStage');
+    const btnTone = document.getElementById('btnTone');
+    const trSource = document.getElementById('trSource');
+    const trResult = document.getElementById('trResult');
+
+    function applyKenalanEnStyle(text, gender, mood) {
+      let result = text.trim()
+        .replace(/\bI am\b/gi, "I'm")
+        .replace(/\byou are\b/gi, "you're")
+        .replace(/\bit is\b/gi, "it's")
+        .replace(/\bdo not\b/gi, "don't")
+        .replace(/\bcannot\b/gi, "can't")
+        .replace(/\bI will\b/gi, "I'll")
+        .replace(/\bI have\b/gi, "I've");
+
+      const greetRe = /^(hello|hi|hey)(?=[,.!\s]|$)/i;
+      if (mood === 'kesal') {
+        result = result.replace(/^(hello|hi|hey)[,.\s]*/i, '');
+        if (!result) result = 'hello.';
+        return result.toLowerCase().replace(/[!?.]*$/, '.').trim();
+      }
+
+      if (greetRe.test(result)) {
+        const greetMap = {
+          chill: { male: 'hey', female: 'hii' },
+          romantic: { male: 'hey beautiful', female: 'hii handsome' },
+          playful: { male: 'heyy', female: 'heyyy' },
+          kangen: { male: 'hey..', female: 'hii..' },
+          sedih: { male: 'hey...', female: 'hey...' }
+        };
+        const chosen = (greetMap[mood] && greetMap[mood][gender]) || 'hey';
+        if (mood === 'kangen' || mood === 'sedih') {
+          result = result.replace(/^(hello|hi|hey)[,.\s]*/i, chosen + ' ');
+        } else {
+          result = result.replace(greetRe, chosen);
+        }
+      }
+
+      result = result.toLowerCase().replace(/\bi(?=('m|'ll|'ve|'d)?\b)/g, 'I');
+      if (mood === 'playful' && gender === 'female' && !result.includes('hehe')) {
+        result += ' hehe';
+      } else if (mood === 'sedih') {
+        result = result.replace(/[!?.]*$/, '...');
+      }
+
+      return result.trim();
+    }
+
+    function applyNexStyle(text, gender, stage, mood) {
+      if (stage === 'kenalan') {
+        return applyKenalanEnStyle(text, gender, mood);
+      }
+
+      let result = text;
+      for (const [pattern, replacement] of SLANG_REPLACEMENTS) {
+        result = result.replace(pattern, replacement);
+      }
+
+      // Gender + Stage + Mood greetings
+      const greetRe = /^(hello|hi|hey)(?=[,.!\s]|$)/i;
+      if (greetRe.test(result)) {
+        const greetMap = {
+          chill: {
+            male: stage === 'pdkt' ? 'hey cutie' : 'yo babe',
+            female: stage === 'pdkt' ? 'hiii' : 'heyy babe'
+          },
+          romantic: { male: 'hey gorgeous', female: 'hey handsome' },
+          playful: { male: 'sup cutie', female: 'heyyyyy' },
+          kangen: { male: 'hey.. miss u', female: 'hii.. miss u sm' },
+          sedih: { male: 'hey..', female: 'hey..' },
+          kesal: { male: 'yo', female: 'hey' }
+        };
+        const chosenGreet = (greetMap[mood] && greetMap[mood][gender]) || 'hey';
+        result = result.replace(greetRe, chosenGreet);
+      }
+
+      // Gendered thanks & apologies
+      if (gender === 'male') {
+        const thxWord = mood === 'romantic' ? 'thx my luv' : stage === 'pdkt' ? 'thx' : 'thx babe';
+        result = result.replace(/\b(ty|thx)\b/gi, thxWord);
+      } else {
+        const thxWord = mood === 'romantic' ? 'tysm baby' : mood === 'playful' ? 'hehe thxx' : 'tysm';
+        result = result.replace(/\b(ty|thx)\b/gi, thxWord);
+        result = result.replace(/\bsry\b/gi, 'sryy');
+      }
+
+      // Stage modifiers
+      if (stage === 'pdkt') result = result.replace(/\bfriend\b/gi, 'cutie');
+      else if (stage === 'gebetan') result = result.replace(/\bfriend\b/gi, 'babe');
+
+      // Mood presentation
+      if (mood === 'chill') {
+        result = result.toLowerCase().replace(/\.+$/, '');
+      } else if (mood === 'romantic' || mood === 'playful') {
+        result = result.toLowerCase()
+          .replace(/\b(hey|hi)\b/g, '$1yy')
+          .replace(/\bso\b/g, 'sooo')
+          .replace(/\btoo\b/g, 'tooo')
+          .replace(/\b(love|luv)\b/g, 'loove')
+          .replace(/\bmiss\b/g, 'misss')
+          .replace(/\.+$/, '');
+        if (mood === 'playful' && gender === 'female' && !result.includes('hehe')) {
+          result += ' hehe';
+        }
+      } else if (mood === 'kangen') {
+        result = result.toLowerCase().replace(/[!?.]*$/, '..');
+      } else if (mood === 'sedih') {
+        result = result.toLowerCase().replace(/[!?.]*$/, '...');
+      } else if (mood === 'kesal') {
+        result = result.replace(/[!?.]*$/, '.');
+        result = (result.length < 20 && gender === 'male') ? result.toUpperCase() : result.toLowerCase();
+      }
+
+      return result.trim();
+    }
+
+    function applyIndoStyle(text, gender, stage, mood) {
+      let result = text.trim()
+        .replace(/\bSaya\b/g, 'aku')
+        .replace(/\bsaya\b/g, 'aku')
+        .replace(/\bAnda\b/g, 'kamu')
+        .replace(/\banda\b/g, 'kamu')
+        .replace(/\bapa yang sedang (kamu|aku) lakukan\b/gi, '$1 lagi ngapain')
+        .replace(/\bsedang melakukan apa\b/gi, 'lagi ngapain')
+        .replace(/\bsaat ini\b/gi, 'sekarang')
+        .replace(/\bmohon tunggu sebentar\b/gi, 'tunggu sebentar ya')
+        .replace(/\btolong tunggu sebentar\b/gi, 'tunggu sebentar ya')
+        .replace(/\baku sangat merindukanmu\b/gi, 'aku kangen banget sama kamu')
+        .replace(/\baku merindukanmu\b/gi, 'aku kangen kamu')
+        .replace(/\b(baby|babe)\b/gi, 'sayang');
+
+      if (stage === 'kenalan') {
+        result = result
+          .replace(/\bterima kasih banyak\b/gi, 'makasih banyak ya')
+          .replace(/\bterima kasih\b/gi, gender === 'male' ? 'makasih ya' : 'makasih yaa');
+      } else {
+        result = result
+          .replace(/\bterima kasih banyak\b/gi, gender === 'male' ? 'makasih banyak ya' : 'makasih banyakk yaa')
+          .replace(/\bterima kasih\b/gi, gender === 'male' ? 'makasih ya' : 'makasihh ya');
+      }
+
+      if (/^(halo|hai)/i.test(result)) {
+        const g = {
+          chill: { male: 'halo', female: 'haii' },
+          romantic: { male: stage === 'gebetan' ? 'hai sayang' : 'hai cantik', female: stage === 'gebetan' ? 'haii sayang' : 'haii ganteng' },
+          playful: { male: 'haloo', female: 'haiii' },
+          kangen: { male: 'halo..', female: 'haii..' },
+          sedih: { male: 'halo...', female: 'hai...' },
+          kesal: { male: 'halo.', female: 'hai.' }
+        };
+        result = result.replace(/^(halo|hai)(?=[,.\s]|$)/i, (g[mood] && g[mood][gender]) || 'halo');
+      }
+
+      result = result.toLowerCase();
+      if (mood === 'playful' && gender === 'female' && !result.includes('hehe')) {
+        result += ' hehe';
+      } else if (mood === 'sedih') {
+        result = result.replace(/[!?.]*$/, '...');
+      } else if (mood === 'kesal') {
+        result = result.replace(/[!?.]*$/, '.');
+      }
+      return result.trim();
+    }
+
+    function normalizeInputForLookup(clean, src) {
+      if (src === 'id') return normalizeIndoChat(clean);
+      if (src === 'en') return expandEnglishSlang(clean);
+      return clean;
+    }
+
+    function findCuratedPhrase(normalized, src, tgt) {
+      const pair = `${src}->${tgt}`;
+      const dict = LOCAL_RAW_PHRASES[pair];
+      if (!dict) return null;
+      const key = normalized.toLowerCase().replace(/[?!.]+$/g, '').trim();
+      return dict[key] || null;
+    }
+
+    function getLocalRawTranslation(normalized, src, tgt) {
+      if (src === tgt) return normalized;
+      const curated = findCuratedPhrase(normalized, src, tgt);
+      if (curated) return curated;
+
+      const low = normalized.toLowerCase().replace(/[?!.]+$/g, '').trim();
+      if (src === 'id' && tgt === 'en') {
+        const chunked = low
+          .replace(/lagi ngapain/g, 'what are you doing')
+          .replace(/terima kasih/g, 'thank you')
+          .replace(/apa kabar/g, 'how are you')
+          .replace(/tunggu sebentar/g, 'please wait a moment')
+          .replace(/sudah makan belum/g, 'have you eaten yet')
+          .replace(/lagi di jalan/g, 'on my way')
+          .replace(/di jalan/g, 'on my way');
+        return chunked.split(/\s+/).map(w => (WORDS_EN[w] !== undefined ? WORDS_EN[w] : w)).filter(Boolean).join(' ');
+      }
+      if (src === 'en' && tgt === 'id') {
+        const chunked = low
+          .replace(/what are you doing/g, 'kamu lagi ngapain')
+          .replace(/how are you/g, 'apa kabar')
+          .replace(/thank you so much/g, 'terima kasih banyak')
+          .replace(/thank you/g, 'terima kasih')
+          .replace(/wait a moment/g, 'tunggu sebentar')
+          .replace(/i miss you so much/g, 'aku kangen banget sama kamu')
+          .replace(/i miss you/g, 'aku kangen kamu')
+          .replace(/on my way/g, 'lagi di jalan');
+        return chunked.split(/\s+/).map(w => (WORDS_ID[w] !== undefined ? WORDS_ID[w] : w)).filter(Boolean).join(' ');
+      }
+      return `[${tgt.toUpperCase()}] ${normalized}`;
+    }
+
+    function scheduleOnlineTranslate(clean, src, tgt) {
+      clearTimeout(state.onlineTimer);
+      if (!clean || src === tgt) return;
+      const normalized = normalizeInputForLookup(clean, src);
+      if (findCuratedPhrase(normalized, src, tgt)) return;
+
+      const cacheKey = `${src}|${tgt}|${normalized.toLowerCase()}`;
+      if (translationCache.has(cacheKey)) return;
+
+      state.onlineTimer = setTimeout(async () => {
+        try {
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(normalized)}&langpair=${encodeURIComponent(src + '|' + tgt)}`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            const txt = data.responseStatus === 200 && data.responseData && data.responseData.translatedText;
+            if (txt && !/MYMEMORY WARNING/i.test(txt)) {
+              translationCache.set(cacheKey, txt);
+              if (state.trInput.trim().toLowerCase() === clean.toLowerCase()) renderTranslatePanel();
+              return;
+            }
+          }
+        } catch (_) {}
+        try {
+          const lUrl = `https://translate.plausibility.cloud/api/v1/${src}/${tgt}/${encodeURIComponent(normalized)}`;
+          const lRes = await fetch(lUrl);
+          if (lRes.ok) {
+            const lData = await lRes.json();
+            if (lData && lData.translation) {
+              translationCache.set(cacheKey, lData.translation);
+              if (state.trInput.trim().toLowerCase() === clean.toLowerCase()) renderTranslatePanel();
+            }
+          }
+        } catch (_) {}
+      }, 320);
+    }
+
+    function computeStyledTranslation(text, src, tgt, gender, stage, mood) {
+      const clean = text.trim();
+      if (!clean) return '';
+      const normalized = normalizeInputForLookup(clean, src);
+      const curated = findCuratedPhrase(normalized, src, tgt);
+      const key = `${src}|${tgt}|${normalized.toLowerCase()}`;
+      const raw = curated || translationCache.get(key) || getLocalRawTranslation(normalized, src, tgt);
+      if (tgt === 'en') return applyNexStyle(raw, gender, stage, mood);
+      if (tgt === 'id') return applyIndoStyle(raw, gender, stage, mood);
+      return raw;
+    }
+
+    function renderChatInput() {
+      if (!state.chatText) {
+        chatInput.classList.add('empty');
+        chatInput.innerHTML = state.translateOpen ? '' : '<span class="caret"></span>';
+      } else {
+        chatInput.classList.remove('empty');
+        chatInput.textContent = state.chatText;
+        if (!state.translateOpen) {
+          const caret = document.createElement('span');
+          caret.className = 'caret';
+          chatInput.appendChild(caret);
+        }
+      }
+    }
+
+    function renderTranslatePanel() {
+      translatePanel.classList.toggle('open', state.translateOpen);
+      btnToggleTranslate.classList.toggle('active', state.translateOpen);
+
+      const isEmoji = state.mode === 'emoji';
+      btnEmojiMode.style.background = isEmoji ? 'var(--accent)' : 'var(--key-special)';
+      btnEmojiMode.style.color = isEmoji ? '#ffffff' : 'var(--key-text)';
+      const emojiLabel = btnEmojiMode.querySelector('span');
+      if (emojiLabel) emojiLabel.textContent = isEmoji ? 'ABC' : 'Emoji';
+      const themeBtn = document.getElementById('btnThemePicker');
+      if (themeBtn) {
+        const isTheme = state.mode === 'theme';
+        themeBtn.style.background = isTheme ? 'var(--accent)' : 'transparent';
+        themeBtn.style.color = isTheme ? '#ffffff' : 'var(--key-text)';
+      }
+      const clipBtn = document.getElementById('btnClipboardHistory');
+      if (clipBtn) {
+        const isClip = state.mode === 'clipboard';
+        clipBtn.style.background = isClip ? 'var(--accent)' : 'transparent';
+        clipBtn.style.color = isClip ? '#ffffff' : 'var(--key-text)';
+      }
+
+      if (btnGenderCycle) {
+        btnGenderCycle.textContent = `Gender: ${state.gender === 'female' ? 'Cewe' : 'Cowo'} ▾`;
+      }
+      const stageObj = state.stages[state.stageIndex];
+      const moodObj = state.moods[state.moodIndex];
+      btnStage.textContent = `Relasi: ${stageObj.label} ▾`;
+      btnTone.textContent = `Mood: ${moodObj.label} ▾`;
+
+      const srcOpt = srcLangEl.options[srcLangEl.selectedIndex];
+      const tgtOpt = tgtLangEl.options[tgtLangEl.selectedIndex];
+      const srcHead = document.getElementById('trSrcHead');
+      const tgtHead = document.getElementById('trTgtHead');
+      const charCount = document.getElementById('trCharCount');
+      if (srcHead && srcOpt) srcHead.textContent = `Teks asli (${srcOpt.text})`;
+      if (tgtHead && tgtOpt) tgtHead.textContent = `Terjemahan (${tgtOpt.text})`;
+      if (charCount) charCount.textContent = `${state.trInput.length} huruf`;
+
+      const quickEl = document.getElementById('trQuickSuggestions');
+      if (quickEl) {
+        quickEl.innerHTML = '<span class="tr-filter-label">Saran Cepat:</span>';
+        const phrases = state.targetLang === 'id'
+          ? ['Apa kabar?', 'Lagi ngapain?', 'Lagi sibuk nggak?']
+          : ['How are you?', 'What are you doing?', 'Are you busy now?'];
+        phrases.forEach(p => {
+          const b = document.createElement('button');
+          b.className = 'tr-quick-chip';
+          b.textContent = p;
+          b.addEventListener('click', () => {
+            state.chatText = (state.chatText ? state.chatText + ' ' : '') + p;
+            renderChatInput();
+          });
+          quickEl.appendChild(b);
+        });
+      }
+
+      if (!state.trInput) {
+        trSource.className = 'tr-source placeholder';
+        trSource.textContent = 'Ketik teks untuk diterjemahkan...';
+        trResult.style.display = 'none';
+        trResult.textContent = '';
+      } else {
+        const clean = state.trInput.trim();
+        scheduleOnlineTranslate(clean, state.sourceLang, state.targetLang);
+        trSource.className = 'tr-source';
+        trSource.textContent = state.trInput;
+        state.trOutput = computeStyledTranslation(
+          state.trInput,
+          state.sourceLang,
+          state.targetLang,
+          state.gender,
+          stageObj.id,
+          moodObj.id
+        );
+        trResult.style.display = 'block';
+        trResult.textContent = state.trOutput;
+      }
+      renderChatInput();
+    }
+
+    function getRows() {
+      const upper = state.shifted || state.capsLock;
+      const fmt = c => (upper ? c.toUpperCase() : c);
+      const hints = ['1','2','3','4','5','6','7','8','9','0'];
+      const spaceLabel = state.translateOpen
+        ? `${state.sourceLang.toUpperCase()} ⇄ ${state.targetLang.toUpperCase()}`
+        : 'Spasi';
+
+      if (state.mode === 'qwerty') {
+        const shiftLabel = state.capsLock ? '⇪' : (upper ? '⬆' : '⇧');
+        const r1 = (config.keyboardLayout === 'qwertz'
+          ? ['q','w','e','r','t','z','u','i','o','p']
+          : ['q','w','e','r','t','y','u','i','o','p']);
+        const r3 = (config.keyboardLayout === 'qwertz'
+          ? ['y','x','c','v','b','n','m']
+          : ['z','x','c','v','b','n','m']);
+        return [
+          r1.map((c, i) => ({ label: fmt(c), out: fmt(c), hint: hints[i] })),
+          ['a','s','d','f','g','h','j','k','l'].map(c => ({ label: fmt(c), out: fmt(c) })),
+          [
+            { label: shiftLabel, type: 'shift', flex: 1.45, special: true },
+            ...r3.map(c => ({ label: fmt(c), out: fmt(c) })),
+            { label: '⌫', type: 'backspace', flex: 1.45, special: true }
+          ],
+          [
+            { label: state.platform === 'ios' ? '123' : '?123', type: 'symbols', flex: 1.35, special: true },
+            { label: '☺', type: 'emoji', flex: 0.95, special: true },
+            { label: ',', out: ',', flex: 0.85 },
+            { label: spaceLabel, type: 'space', out: ' ', flex: 4.30 },
+            { label: '.', out: '.', flex: 0.85 },
+            { label: '↵', type: 'enter', flex: 1.70, action: true }
+          ]
+        ];
+      }
+
+      if (state.mode === 'symbols') {
+        return [
+          ['1','2','3','4','5','6','7','8','9','0'].map(c => ({ label: c, out: c })),
+          ['@','#','$','_','&','-','+','(',')','/'].map(c => ({ label: c, out: c })),
+          [
+            { label: '=\\<', type: 'symbols_more', flex: 1.45, special: true },
+            ...['*','"','\'',':',';','!','?'].map(c => ({ label: c, out: c })),
+            { label: '⌫', type: 'backspace', flex: 1.45, special: true }
+          ],
+          [
+            { label: 'ABC', type: 'abc', flex: 1.35, special: true },
+            { label: '☺', type: 'emoji', flex: 0.95, special: true },
+            { label: ',', out: ',', flex: 0.85 },
+            { label: 'Spasi', type: 'space', out: ' ', flex: 4.30 },
+            { label: '.', out: '.', flex: 0.85 },
+            { label: '↵', type: 'enter', flex: 1.70, action: true }
+          ]
+        ];
+      }
+
+      if (state.mode === 'symbols_more') {
+        return [
+          ['~','`','|','•','√','π','÷','×','§','△'].map(c => ({ label: c, out: c })),
+          ['£','¢','€','¥','^','°','=','{','}','\\'].map(c => ({ label: c, out: c })),
+          [
+            { label: '?123', type: 'symbols', flex: 1.45, special: true },
+            ...['%','©','®','™','[',']','_'].map(c => ({ label: c, out: c })),
+            { label: '⌫', type: 'backspace', flex: 1.45, special: true }
+          ],
+          [
+            { label: 'ABC', type: 'abc', flex: 1.35, special: true },
+            { label: '<', out: '<', flex: 0.95 },
+            { label: '>', out: '>', flex: 0.85 },
+            { label: 'Spasi', type: 'space', out: ' ', flex: 4.30 },
+            { label: '.', out: '.', flex: 0.85 },
+            { label: '↵', type: 'enter', flex: 1.70, action: true }
+          ]
+        ];
+      }
+
+      if (state.mode === 'emoji') {
+        return [
+          ['😀','😂','🥰','😍','🤩','🙏','👍','🔥'].map(e => ({ label: e, out: e, emoji: true })),
+          ['❤️','✨','🎉','👏','🤝','😊','😎','🥳'].map(e => ({ label: e, out: e, emoji: true })),
+          ['🥺','😢','😤','😜','💯','💬','📌','🫶'].map(e => ({ label: e, out: e, emoji: true })),
+          [
+            { label: 'ABC', type: 'abc', flex: 1.6, special: true },
+            { label: 'Spasi', type: 'space', out: ' ', flex: 4.8 },
+            { label: '⌫', type: 'backspace', flex: 1.6, special: true }
+          ]
+        ];
+      }
+    }
+
+    function showKeyPopup(el, text) {
+      const existing = el.querySelector('.key-popup');
+      if (existing) existing.remove();
+      const pop = document.createElement('div');
+      pop.className = 'key-popup';
+      pop.textContent = text;
+      el.appendChild(pop);
+      setTimeout(() => pop.remove(), 140);
+    }
+
+    const EMOJI_CAT_ICONS = {
+      faces: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2" stroke-linecap="round"/></svg>',
+      love: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+      fun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 11.3L2 22l10.7-3.8-6.9-6.9zM14 6l2-2M18 10l3-1M12 3V2M18 14l2 2M9 14l6-6"/></svg>',
+      food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10c0-3.5 3.5-6 8-6s8 2.5 8 6H4zM3 13h18M5 16h14c0 2.2-1.8 4-4 4H9c-2.2 0-4-1.8-4-4z"/></svg>',
+      travel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.5C6.8 5.6 7.6 5 8.5 5h7c.9 0 1.7.6 2 1.5L19 11M3 11h18v5H3v-5zM5 16v2.5M19 16v2.5M7 13.5h1M16 13.5h1"/></svg>',
+      objects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11.2V16h6v-1.8A6 6 0 0 0 12 3z"/></svg>',
+      flags: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 0h14l-3 5 3 5H5"/></svg>'
+    };
+    const EMOJI_BASE_CATEGORIES = [
+      { id: 'faces', label: '☺', emojis: ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫','🤔','🫡','🤐','🤨','😐','😑','😶','🫥','😏','😒','🙄','😬','😮‍💨','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','😵‍💫','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','🫤','😟','🙁','☹️','😮','😯','😲','😳','🥺','🥹','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','😺','👶','👧','🧒','👦','👩','🧑','👨','👩‍🦱','👨‍🦱','👩‍🦰','👨‍🦰','👱‍♀️','👱‍♂️','👩‍🦳','👨‍🦳','👩‍🦲','👨‍🦲','🧔‍♀️','🧔‍♂️','👵','🧓','👴','🤰','🤱','👩‍🍼','👨‍🍼','🧑‍🍼','👼','👸','🤴','👰‍♀️','👰‍♂️','🤵‍♀️','🤵‍♂️','🙇‍♀️','🙇‍♂️','💁‍♀️','💁‍♂️','🙅‍♀️','🙅‍♂️','🙆‍♀️','🙆‍♂️','🙋‍♀️','🙋‍♂️','🤦‍♀️','🤦‍♂️','🤷‍♀️','🤷‍♂️','👩‍⚕️','👨‍⚕️','👩‍🎓','👨‍🎓','👩‍🏫','👨‍🏫','👩‍💻','👨‍💻','👩‍💼','👨‍💼','👩‍🍳','👨‍🍳','👩‍🔧','👨‍🔧','👩‍🔬','👨‍🔬','👩‍🎨','👨‍🎨','👩‍✈️','👨‍✈️','👩‍🚀','👨‍🚀','👮‍♀️','👮‍♂️','👷‍♀️','👷‍♂️','💂‍♀️','💂‍♂️','🕵️‍♀️','🕵️‍♂️','🦸‍♀️','🦸‍♂️','🧙‍♀️','🧙‍♂️','🧚‍♀️','🧚‍♂️','🚶‍♀️','🚶‍♂️','🏃‍♀️','🏃‍♂️','💃','🕺','🧘‍♀️','🧘‍♂️','🏋️‍♀️','🏋️‍♂️','🚴‍♀️','🚴‍♂️'] },
+      { id: 'love', label: '♡', emojis: ['❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','💔','❤️‍🔥','❤️‍🩹','❣️','💕','💞','💓','💗','💖','💘','💝','💟','💌','💋','🫂','💍','💐','🌹','🌷','🌸','👩‍❤️‍👨','👩‍❤️‍👩','👨‍❤️‍👨','💑','💏','👩‍❤️‍💋‍👨','👩‍❤️‍💋‍👩','👨‍❤️‍💋‍👨','👨‍👩‍👦','👨‍👩‍👧','👨‍👩‍👧‍👦','👨‍👩‍👦‍👦','👨‍👩‍👧‍👧','👩‍👦','👩‍👧','👩‍👧‍👦','👩‍👦‍👦','👩‍👧‍👧','👨‍👦','👨‍👧','👨‍👧‍👦','👨‍👦‍👦','👨‍👧‍👧','👥','👍','👎','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👋','🤚','🖐️','✋','🖖','👏','🙌','👐','🤲','🤝','🙏','🫶','✍️','💅','💪','✨'] },
+      { id: 'fun', label: '🎉', emojis: ['🎉','🎊','🎈','🎁','🎀','🎂','🍰','🧁','🥂','🍾','🎆','🎇','🧨','✨','🪩','🪅','🏆','🥇','🥈','🥉','🏅','🎖️','👑','💎','🎮','🕹️','🎲','🎯','🎳','🎤','🎧','🎵','🎶','🎸','🎹','🥁','🎬','🎨','🎭','📸','⚽','🏀','🏈','⚾','🎾','🏐','🏸','🏓','🥊','🥋','⛳','🏊‍♀️','🏊‍♂️','🏄‍♀️','🏄‍♂️','🛹','🐶','🐱','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐧','🐦','🐤','🦋','🐝','🐞','🐢','🐬','🐳','🦄','🐉','🔥','💯','⚡','💥','💫','🌟','⭐','🌙','☀️','🌤️','⛅','🌧️','⛈️','🌈','❄️','🌺'] },
+      { id: 'food', label: '🍔', emojis: ['🍔','🍕','🌭','🥪','🌮','🌯','🥙','🍟','🍗','🍖','🥩','🥓','🍳','🧀','🥐','🥖','🍜','🍝','🍛','🍣','🍤','🍥','🥟','🍚','🍙','🍘','🍢','🍲','🥗','🍿','🧈','🥫','🍎','🍏','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🥦','🌽','🥕','🥔','🍠','🍩','🍪','🍫','🍬','🍭','🍮','🍯','🍦','🍧','🍨','🥧','🧁','🍰','🎂','🥐','🥨','☕','🍵','🧋','🥤','🧃','🥛','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🧊','🫖'] },
+      { id: 'travel', label: '🚗', emojis: ['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','🛴','🚂','🚆','🚇','🚊','🚝','🚄','✈️','🛫','🛬','🚁','🚀','🛸','⛵','🚤','🛳️','⛴️','🚢','⚓','⛽','🚦','🗺️','🧭','🏠','🏡','🏢','🏥','🏫','🏨','🏪','🏛️','🕌','⛪','🛕','🕍','🏰','🏟️','🎡','🎢','🏖️','🏝️','🏔️','🌋','🏕️','🏜️','🗼','🗽'] },
+      { id: 'objects', label: '💡', emojis: ['💡','📱','📲','💻','⌨️','🖥️','🖨️','🖱️','📷','📸','🎥','📹','📺','📻','🎙️','🔋','🔌','💾','💿','📀','⏰','⏱️','⏳','📅','📌','📍','📎','✂️','📏','📐','📝','✏️','🖊️','📚','📖','📰','✉️','📧','📦','🏷️','🔒','🔓','🔑','🗝️','🔨','🔧','⚙️','🛡️','💸','💵','💰','💳','🪙','💎','🛍️','🛒','🛏️','🛋️','🪑','🚪','🪟','🪞','🚿','🛁','💊','🩺','🩹','🧬','🔬','🔭','🧳','☂️'] },
+      { id: 'symbols', label: '!?#', emojis: ['✅','❌','❎','⚠️','🚫','⛔','🛑','❗','❓','❕','❔','‼️','⁉️','💯','💬','💭','🗨️','🗯️','🔔','🔕','🔊','🔇','📢','📣','➕','➖','✖️','➗','♾️','💲','♻️','🔱','⭕','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🔺','🔻','🔷','🔶','🆕','🆗','🆘','⬆️','⬇️','⬅️','➡️','↗️','↘️','↙️','↖️','♀️','♂️','⚧️','♈','♉','♊','♋','♌'] },
+      { id: 'flags', label: '🏳', emojis: ['🇮🇩','🇲🇾','🇸🇬','🇧🇳','🇹🇭','🇻🇳','🇵🇭','🇹🇱','🇰🇭','🇱🇦','🇲🇲','🇯🇵','🇰🇷','🇰🇵','🇨🇳','🇹🇼','🇭🇰','🇲🇴','🇲🇳','🇮🇳','🇵🇰','🇧🇩','🇱🇰','🇳🇵','🇧🇹','🇲🇻','🇦🇫','🇰🇿','🇺🇿','🇹🇲','🇰🇬','🇹🇯','🇸🇦','🇦🇪','🇶🇦','🇰🇼','🇧🇭','🇴🇲','🇾🇪','🇯🇴','🇱🇧','🇸🇾','🇮🇶','🇮🇷','🇵🇸','🇮🇱','🇹🇷','🇪🇬','🇲🇦','🇩🇿','🇹🇳','🇱🇾','🇸🇩','🇬🇧','🇮🇪','🇫🇷','🇩🇪','🇮🇹','🇪🇸','🇵🇹','🇳🇱','🇧🇪','🇱🇺','🇨🇭','🇦🇹','🇵🇱','🇨🇿','🇸🇰','🇭🇺','🇷🇴','🇧🇬','🇬🇷','🇸🇪','🇳🇴','🇩🇰','🇫🇮','🇮🇸','🇷🇺','🇺🇦','🇧🇾','🇭🇷','🇷🇸','🇸🇮','🇧🇦','🇦🇱','🇺🇸','🇨🇦','🇲🇽','🇧🇷','🇦🇷','🇨🇱','🇨🇴','🇵🇪','🇻🇪','🇪🇨','🇺🇾','🇵🇾','🇧🇴','🇨🇺','🇯🇲','🇵🇦','🇦🇺','🇳🇿','🇫🇯','🇵🇬','🇿🇦','🇳🇬','🇰🇪','🇪🇹','🇬🇭','🇨🇲','🇸🇳','🇹🇿','🇺🇬','🇿🇼','🇲🇬','🇲🇺','🏁','🚩','🎌','🏴','🏳️','🏳️‍🌈','🏴‍☠️','🇺🇳'] }
+    ];
+    const EMOJI_CATEGORIES = [
+      { id: 'all', label: 'Semua', emojis: EMOJI_BASE_CATEGORIES.flatMap(c => c.emojis) },
+      ...EMOJI_BASE_CATEGORIES
+    ];
+
+    function recordRecentEmoji(emo) {
+      state.recentEmojis = [emo, ...state.recentEmojis.filter(x => x !== emo)].slice(0, 12);
+    }
+
+    function renderEmojiPicker() {
+      keysGrid.innerHTML = '';
+      const activeCat = EMOJI_CATEGORIES.find(c => c.id === state.emojiCategory) || EMOJI_CATEGORIES[0];
+
+      const catsEl = document.createElement('div');
+      catsEl.className = 'emoji-cats';
+      EMOJI_CATEGORIES.forEach((cat, idx) => {
+        const b = document.createElement('button');
+        b.className = 'emoji-cat-btn' + (cat.id === 'all' ? ' all-tab' : '') + (cat.id === activeCat.id ? ' active' : '');
+        if (EMOJI_CAT_ICONS[cat.id]) {
+          b.innerHTML = EMOJI_CAT_ICONS[cat.id];
+        } else {
+          b.textContent = cat.label;
+        }
+        b.addEventListener('click', () => {
+          state.emojiCategory = cat.id;
+          renderKeyboard();
+        });
+        catsEl.appendChild(b);
+        if (idx > 0 && idx < EMOJI_CATEGORIES.length - 1) {
+          const sep = document.createElement('div');
+          sep.className = 'emoji-cat-sep';
+          catsEl.appendChild(sep);
+        }
+      });
+      keysGrid.appendChild(catsEl);
+
+      const grid = document.createElement('div');
+      grid.className = 'emoji-scroll';
+      activeCat.emojis.forEach(emo => {
+        const b = document.createElement('button');
+        b.className = 'emoji-grid-btn';
+        b.textContent = emo;
+        b.addEventListener('click', () => {
+          handleText(emo);
+          recordRecentEmoji(emo);
+          renderEmojiPicker();
+        });
+        grid.appendChild(b);
+      });
+      keysGrid.appendChild(grid);
+
+      const recentWrap = document.createElement('div');
+      recentWrap.className = 'emoji-recent-wrap';
+      const title = document.createElement('div');
+      title.className = 'emoji-recent-title';
+      title.textContent = '🕒 Terakhir digunakan';
+      recentWrap.appendChild(title);
+
+      const recentRow = document.createElement('div');
+      recentRow.className = 'emoji-recent-row';
+      const recentList = document.createElement('div');
+      recentList.className = 'emoji-recent-list';
+      function fillRecentList() {
+        recentList.innerHTML = '';
+        if (state.recentEmojis.length === 0) {
+          const empty = document.createElement('span');
+          empty.style.cssText = 'font-size:11px;color:var(--key-hint);padding:0 4px;';
+          empty.textContent = 'Belum ada emoji terakhir';
+          recentList.appendChild(empty);
+        } else {
+          state.recentEmojis.slice(0, 10).forEach(emo => {
+            const b = document.createElement('button');
+            b.className = 'emoji-grid-btn';
+            b.style.cssText = 'width:30px;height:30px;flex-shrink:0;';
+            b.textContent = emo;
+            b.addEventListener('click', () => {
+              playKeyFeedback();
+              handleText(emo);
+              recordRecentEmoji(emo);
+              fillRecentList();
+            });
+            recentList.appendChild(b);
+          });
+        }
+      }
+      fillRecentList();
+      recentRow.appendChild(recentList);
+      recentWrap.appendChild(recentRow);
+      keysGrid.appendChild(recentWrap);
+
+      grid.querySelectorAll('.emoji-grid-btn').forEach((b) => {
+        const emo = b.textContent;
+        const clone = b.cloneNode(true);
+        clone.addEventListener('click', () => {
+          playKeyFeedback();
+          handleText(emo);
+          recordRecentEmoji(emo);
+          fillRecentList();
+        });
+        b.replaceWith(clone);
+      });
+
+      const bottomRow = document.createElement('div');
+      bottomRow.className = 'key-row';
+      bottomRow.style.marginTop = '4px';
+      [
+        { label: 'ABC', type: 'abc', flex: 1.6, special: true },
+        { label: 'Spasi', type: 'space', out: ' ', flex: 4.8 },
+        { label: '⌫', type: 'backspace', flex: 1.6, special: true }
+      ].forEach(k => {
+        const btn = document.createElement('button');
+        btn.className = 'key' + (k.special ? ' special' : '') + (k.type === 'space' ? ' space' : '');
+        btn.style.flex = String(k.flex);
+        btn.textContent = k.label;
+        btn.addEventListener('click', () => handleKeyAction(k));
+        bottomRow.appendChild(btn);
+      });
+      keysGrid.appendChild(bottomRow);
+    }
+
+    function renderThemeGallery() {
+      keysGrid.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'theme-gallery-head';
+      head.innerHTML = `<span>🎨 Galeri Tema HD (${Object.keys(THEMES).length} Desain)</span><span style="font-size:10.5px;color:var(--key-hint);">Ketuk untuk terapkan</span>`;
+      keysGrid.appendChild(head);
+
+      const grid = document.createElement('div');
+      grid.className = 'theme-gallery-grid';
+      Object.entries(THEMES).forEach(([id, t]) => {
+        const isActive = config.themeId === id;
+        const card = document.createElement('button');
+        card.className = 'theme-gallery-card' + (isActive ? ' active' : '');
+        card.style.background = t.card;
+        card.innerHTML = `
+          <div class="theme-mini-canvas" style="background-image:${makeThemeBackdrop(t)};">
+            <div class="theme-mini-keys">
+              ${['Q','W','E','R','T'].map(ch => `<span class="theme-mini-k" style="background:${t.keyBg};color:${t.text};border-color:${t.border};">${ch}</span>`).join('')}
+            </div>
+            <div class="theme-mini-space" style="background:${t.accent};"></div>
+          </div>
+          <div style="font-size:11.5px;font-weight:800;color:${isActive ? t.accent : t.text};">${isActive ? '✓ ' : ''}${t.name}</div>
+          <div style="font-size:9.5px;color:${t.hint};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.tagline}</div>
+        `;
+        card.addEventListener('click', () => {
+          playKeyFeedback();
+          config.themeId = id;
+          saveConfig();
+          renderKeyboard();
+          renderSettings();
+        });
+        grid.appendChild(card);
+      });
+      keysGrid.appendChild(grid);
+
+      const done = document.createElement('button');
+      done.className = 'theme-gallery-done';
+      done.textContent = '✓ Selesai • Kembali ke Keyboard';
+      done.addEventListener('click', () => {
+        playKeyFeedback();
+        state.mode = 'qwerty';
+        renderKeyboard();
+      });
+      keysGrid.appendChild(done);
+    }
+
+    function renderClipboardPanel() {
+      keysGrid.innerHTML = '';
+      keysGrid.className = 'keys-grid panel-anim';
+      const head = document.createElement('div');
+      head.className = 'theme-gallery-head';
+      head.innerHTML = `<span>📋 Papan Klip &amp; Tempel Cepat</span>`;
+      const clr = document.createElement('button');
+      clr.className = 'tr-mini-btn';
+      clr.textContent = 'Hapus Semua';
+      clr.addEventListener('click', () => {
+        state.clipHistory = [];
+        saveExtraData();
+        renderClipboardPanel();
+      });
+      head.appendChild(clr);
+      keysGrid.appendChild(head);
+
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:6px;max-height:186px;overflow-y:auto;padding:2px;';
+      if (!state.clipHistory.length) {
+        list.innerHTML = `<div style="text-align:center;padding:30px 12px;font-size:12px;color:var(--key-hint);">Belum ada teks tersalin. Klik "Salin" atau salin teks untuk menempel dengan 1 ketukan.</div>`;
+      } else {
+        state.clipHistory.forEach(txt => {
+          const card = document.createElement('div');
+          card.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--translate-card);border:1px solid var(--border);';
+          const span = document.createElement('div');
+          span.style.cssText = 'flex:1;font-size:12px;color:var(--key-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+          span.textContent = txt;
+          const pasteBtn = document.createElement('button');
+          pasteBtn.className = 'tr-commit';
+          pasteBtn.style.cssText = 'height:24px;padding:0 10px;font-size:11px;';
+          pasteBtn.textContent = 'Tempel';
+          pasteBtn.addEventListener('click', () => {
+            playKeyFeedback();
+            handleText(txt);
+            state.mode = 'qwerty';
+            renderTranslatePanel();
+            renderKeyboard();
+          });
+          card.appendChild(span);
+          card.appendChild(pasteBtn);
+          list.appendChild(card);
+        });
+      }
+      keysGrid.appendChild(list);
+
+      const done = document.createElement('button');
+      done.className = 'theme-gallery-done';
+      done.textContent = '✓ Kembali ke Keyboard';
+      done.addEventListener('click', () => {
+        playKeyFeedback();
+        state.mode = 'qwerty';
+        renderTranslatePanel();
+        renderKeyboard();
+      });
+      keysGrid.appendChild(done);
+    }
+
+    const SWIPE_WORDS = [
+      'halo','hai','apa','kabar','kamu','aku','saya','kita','lagi','ngapain','mau','bisa','boleh',
+      'tidak','nggak','iya','sudah','udah','belum','nanti','sekarang','besok','hari','ini','pagi',
+      'siang','sore','malam','tidur','makan','minum','jalan','pulang','kerja','rumah','sehat','baik',
+      'santai','sibuk','maaf','sorry','makasih','terima','kasih','semangat','sayang','cinta','kangen',
+      'rindu','cantik','ganteng','manis','lucu','keren','bagus','oke','siap','tunggu','sebentar',
+      'dimana','kapan','kenapa','gimana','banget','otw','gws','tysm','hello','hey','how','are','you',
+      'good','morning','night','thanks','thank','please','yes','okay','sure','love','miss','what',
+      'doing','today','later','soon','home','work','busy','free','happy'
+    ];
+
+    function resolveSwipeWord(trail) {
+      const clean = trail.toLowerCase().replace(/[^a-z]/g, '');
+      if (clean.length <= 1) return clean;
+      const pool = Array.from(new Set([...state.personalDict, ...SWIPE_WORDS].map(w => w.toLowerCase().replace(/[^a-z]/g, '')).filter(w => w.length >= 2)));
+      if (pool.includes(clean)) return clean;
+      const isSub = (needle, hay) => {
+        let ni = 0, hi = 0;
+        while (ni < needle.length && hi < hay.length) {
+          if (needle[ni] === hay[hi]) ni++;
+          hi++;
+        }
+        return ni === needle.length;
+      };
+      let best = null, bestScore = -1;
+      for (const cand of pool) {
+        if (cand[0] !== clean[0] || cand[cand.length - 1] !== clean[clean.length - 1]) continue;
+        if (isSub(cand, clean)) {
+          const score = 100 - Math.abs(cand.length - clean.length) * 4 + cand.length * 3;
+          if (score > bestScore) { bestScore = score; best = cand; }
+        }
+      }
+      if (best) return best;
+      for (const cand of pool) {
+        if (cand[0] !== clean[0]) continue;
+        if (isSub(cand, clean)) {
+          const score = 60 - Math.abs(cand.length - clean.length) * 5 + cand.length * 2;
+          if (score > bestScore) { bestScore = score; best = cand; }
+        }
+      }
+      return best || clean;
+    }
+
+    const swipeState = { active: false, isGliding: false, committed: false, startX: 0, startY: 0, points: [], chars: '', lastBtn: null };
+
+    function redrawSwipeCanvas(alpha = 1) {
+      const canvas = document.getElementById('swipeCanvas');
+      if (!canvas) return;
+      const stage = document.getElementById('keysStage');
+      if (canvas.width !== stage.clientWidth || canvas.height !== stage.clientHeight) {
+        canvas.width = stage.clientWidth || 1;
+        canvas.height = stage.clientHeight || 1;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (swipeState.points.length < 2 || alpha <= 0.02) return;
+      const t = THEMES[config.themeId] || THEMES.super_amoled;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = 0.35 * alpha;
+      ctx.strokeStyle = t.accent;
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.moveTo(swipeState.points[0].x, swipeState.points[0].y);
+      for (let i = 1; i < swipeState.points.length; i++) ctx.lineTo(swipeState.points[i].x, swipeState.points[i].y);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.92 * alpha;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function fadeSwipeCanvas() {
+      let a = 1;
+      const step = () => {
+        a -= 0.14;
+        if (a <= 0) { swipeState.points = []; redrawSwipeCanvas(0); return; }
+        redrawSwipeCanvas(a);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    document.addEventListener('pointermove', (ev) => {
+      if (!swipeState.active || !config.glideTyping || state.mode !== 'qwerty') return;
+      const stage = document.getElementById('keysStage');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      if (!swipeState.isGliding && Math.hypot(x - swipeState.startX, y - swipeState.startY) >= 18) {
+        swipeState.isGliding = true;
+      }
+      if (swipeState.isGliding) {
+        swipeState.points.push({ x, y });
+        if (swipeState.points.length > 80) swipeState.points.shift();
+        redrawSwipeCanvas(1);
+        const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.key');
+        if (el && el.dataset.charKey) {
+          const ch = el.dataset.charKey.toLowerCase();
+          if (swipeState.lastBtn && swipeState.lastBtn !== el) swipeState.lastBtn.classList.remove('pressed');
+          el.classList.add('pressed');
+          if (swipeState.lastBtn !== el) {
+            swipeState.lastBtn = el;
+            if (config.keyPreviewPopup) showKeyPopup(el, el.dataset.keyLabel || ch);
+          }
+          if (!swipeState.chars.endsWith(ch)) swipeState.chars += ch;
+        }
+      }
+    });
+
+    document.addEventListener('pointerup', () => {
+      if (!swipeState.active) return;
+      if (swipeState.lastBtn) swipeState.lastBtn.classList.remove('pressed');
+      if (swipeState.isGliding && swipeState.chars.length >= 2) {
+        let word = resolveSwipeWord(swipeState.chars);
+        if (state.capsLock) word = word.toUpperCase();
+        else if (state.shifted) word = word.charAt(0).toUpperCase() + word.slice(1);
+        handleText(word + ' ');
+        if (state.shifted && !state.capsLock) { state.shifted = false; renderKeyboard(); }
+      } else if (!swipeState.isGliding && !swipeState.committed && swipeState.lastBtn) {
+        handleKeyAction({ out: swipeState.lastBtn.dataset.charKey, label: swipeState.lastBtn.dataset.keyLabel });
+      }
+      swipeState.active = false;
+      swipeState.isGliding = false;
+      swipeState.committed = false;
+      swipeState.chars = '';
+      swipeState.lastBtn = null;
+      fadeSwipeCanvas();
+    });
+
+    function renderKeyboard() {
+      applyConfigToUI();
+      if (state.mode === 'emoji') {
+        keysGrid.className = 'keys-grid panel-anim';
+        renderEmojiPicker();
+        return;
+      }
+      if (state.mode === 'gif') {
+        keysGrid.className = 'keys-grid panel-anim';
+        renderGifStickerPicker();
+        return;
+      }
+      if (state.mode === 'theme') {
+        keysGrid.className = 'keys-grid panel-anim';
+        renderThemeGallery();
+        return;
+      }
+      if (state.mode === 'clipboard') {
+        renderClipboardPanel();
+        return;
+      }
+      keysGrid.className = 'keys-grid';
+      keysGrid.innerHTML = '';
+
+      if (config.wordPrediction && state.mode === 'qwerty' && !state.translateOpen) {
+        renderPredictionBar();
+      }
+
+      const activeTheme = THEMES[config.themeId] || THEMES.super_amoled;
+      const rows = getRows();
+      rows.forEach((row, idx) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'key-row' + (state.mode === 'qwerty' && idx === 1 ? ' row-2-indent' : '');
+        row.forEach((k, colIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'key';
+          if (k.special) btn.classList.add('special');
+          if (k.action) btn.classList.add('action');
+          if (k.type === 'space') btn.classList.add('space');
+          if (k.emoji) btn.classList.add('emoji-cell');
+          if (k.type === 'shift' && (state.shifted || state.capsLock)) btn.classList.add('shift-active');
+          if (k.flex) btn.style.flex = String(k.flex);
+          if (!k.action) {
+            btn.style.backgroundImage = makeKeyPillArt(activeTheme, idx * 11 + colIdx);
+          }
+          btn.textContent = k.label;
+          const isCharSwipeKey = !k.special && !k.action && k.type !== 'space' && /^[a-zA-Z]$/.test(k.out || k.label);
+          if (isCharSwipeKey) {
+            btn.dataset.charKey = (k.out || k.label).toLowerCase();
+            btn.dataset.keyLabel = k.label;
+          }
+          if (k.hint && state.platform === 'android') {
+            const h = document.createElement('span');
+            h.className = 'hint';
+            h.textContent = k.hint;
+            btn.appendChild(h);
+          }
+
+          btn.addEventListener('pointerdown', (ev) => {
+            ev.preventDefault();
+            btn.classList.add('pressed');
+            playKeyFeedback();
+            if (!k.special && !k.action && k.type !== 'space' && config.keyPreviewPopup) {
+              showKeyPopup(btn, k.label);
+            }
+            if (isCharSwipeKey && config.glideTyping && state.mode === 'qwerty') {
+              const stage = document.getElementById('keysStage');
+              const r = stage.getBoundingClientRect();
+              swipeState.active = true;
+              swipeState.isGliding = false;
+              swipeState.committed = false;
+              swipeState.startX = ev.clientX - r.left;
+              swipeState.startY = ev.clientY - r.top;
+              swipeState.points = [{ x: swipeState.startX, y: swipeState.startY }];
+              swipeState.chars = btn.dataset.charKey;
+              swipeState.lastBtn = btn;
+            } else {
+              handleKeyAction(k);
+            }
+          });
+          btn.addEventListener('pointerup', () => {
+            btn.classList.remove('pressed');
+            if (isCharSwipeKey && config.glideTyping && state.mode === 'qwerty' && !swipeState.isGliding && swipeState.active && !swipeState.committed) {
+              swipeState.committed = true;
+              handleKeyAction(k);
+            }
+          });
+          btn.addEventListener('pointercancel', () => btn.classList.remove('pressed'));
+          btn.addEventListener('pointerleave', () => btn.classList.remove('pressed'));
+          rowEl.appendChild(btn);
+        });
+        keysGrid.appendChild(rowEl);
+      });
+    }
+
+    function handleText(str) {
+      if (state.translateOpen) {
+        state.trInput += str;
+        renderTranslatePanel();
+      } else {
+        state.chatText += str;
+        renderChatInput();
+        refreshPredictionBarInPlace();
+      }
+    }
+
+    function dropLastGrapheme(str) {
+      if (!str) return '';
+      if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+        const segs = Array.from(new Intl.Segmenter('id', { granularity: 'grapheme' }).segment(str), s => s.segment);
+        segs.pop();
+        return segs.join('');
+      }
+      const arr = Array.from(str);
+      arr.pop();
+      return arr.join('');
+    }
+
+    function handleBackspace() {
+      if (state.translateOpen) {
+        state.trInput = dropLastGrapheme(state.trInput);
+        renderTranslatePanel();
+      } else {
+        state.chatText = dropLastGrapheme(state.chatText);
+        renderChatInput();
+        refreshPredictionBarInPlace();
+      }
+    }
+
+    function commitTranslation() {
+      const textToInsert = (state.trOutput || state.trInput).trim();
+      if (!textToInsert) return;
+      if (!config.incognitoMode && state.trInput.trim()) {
+        state.trHistory = [`${state.trInput.trim()} → ${textToInsert}`, ...state.trHistory].slice(0, 20);
+        saveExtraData();
+      }
+      state.chatText = (state.chatText ? state.chatText + ' ' : '') + textToInsert;
+      state.trInput = '';
+      state.trOutput = '';
+      renderTranslatePanel();
+      renderChatInput();
+    }
+
+    function sendChatMessage() {
+      const msg = state.chatText.trim();
+      if (!msg) return;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble out';
+      const now = new Date();
+      const time = now.toTimeString().slice(0, 5);
+      bubble.innerHTML = `${msg.replace(/</g, '&lt;')} <span class="bubble-meta">${time}</span>`;
+      chatFeed.appendChild(bubble);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+      state.chatText = '';
+      renderChatInput();
+    }
+
+    function handleKeyAction(k) {
+      switch (k.type) {
+        case 'shift': {
+          const now = Date.now();
+          if (now - state.lastShiftTime < 350 && state.shifted) {
+            state.capsLock = true;
+            state.shifted = true;
+          } else if (state.capsLock) {
+            state.capsLock = false;
+            state.shifted = false;
+          } else {
+            state.shifted = !state.shifted;
+          }
+          state.lastShiftTime = now;
+          renderKeyboard();
+          break;
+        }
+        case 'backspace':
+          handleBackspace();
+          break;
+        case 'symbols':
+          state.mode = 'symbols';
+          renderTranslatePanel();
+          renderKeyboard();
+          break;
+        case 'symbols_more':
+          state.mode = 'symbols_more';
+          renderTranslatePanel();
+          renderKeyboard();
+          break;
+        case 'abc':
+          state.mode = 'qwerty';
+          renderTranslatePanel();
+          renderKeyboard();
+          break;
+        case 'emoji':
+          state.mode = state.mode === 'emoji' ? 'qwerty' : 'emoji';
+          renderTranslatePanel();
+          renderKeyboard();
+          break;
+        case 'lang':
+          state.translateOpen = !state.translateOpen;
+          renderTranslatePanel();
+          renderKeyboard();
+          break;
+        case 'enter':
+          if (state.translateOpen && state.trInput.trim()) {
+            commitTranslation();
+          } else {
+            sendChatMessage();
+          }
+          break;
+        case 'space': {
+          if (!state.translateOpen) {
+            const now = Date.now();
+            if (config.autoSpacePeriod && now - state.lastSpaceTap < 350 && state.chatText.endsWith(' ') && state.chatText.trim()) {
+              state.chatText = state.chatText.slice(0, -1) + '. ';
+              state.lastSpaceTap = 0;
+              if (config.autoCap) state.shifted = true;
+              renderChatInput();
+              renderKeyboard();
+              break;
+            }
+            state.lastSpaceTap = now;
+            if (config.autoExpandEnabled) {
+              const parts = state.chatText.split(/(\s+)/);
+              const lastTok = (parts[parts.length - 1] || '').toLowerCase();
+              if (state.autoExpandMap[lastTok]) {
+                parts[parts.length - 1] = state.autoExpandMap[lastTok];
+                state.chatText = parts.join('');
+              } else if (config.learnTyping && !config.incognitoMode && lastTok.length >= 3 && !state.personalDict.includes(lastTok)) {
+                state.personalDict.unshift(lastTok);
+                saveExtraData();
+              }
+            }
+          }
+          handleText(' ');
+          break;
+        }
+        default:
+          handleText(k.out || k.label);
+          if (state.shifted && !state.capsLock) {
+            state.shifted = false;
+            renderKeyboard();
+          }
+      }
+    }
+
+    // =====================================================
+    // FULL SETTINGS STORE, THEME ENGINE & 10-MENU UI
+    // =====================================================
+    const CONFIG_KEY = 'nex_kb_config_v2';
+    const EXTRA_KEY = 'nex_kb_extra_v2';
+    const DEFAULT_CONFIG = {
+      oneHandedMode: 'standard',
+      keyboardScalePct: 100,
+      keyHeightDp: 44,
+      keySpacingDp: 5,
+      keyboardLayout: 'qwerty',
+      showToolbar: true,
+      themeId: 'super_amoled',
+      transparencyPct: 100,
+      keyShape: 'rounded',
+      fontStyle: 'sans',
+      animationsEnabled: true,
+      wordPrediction: true,
+      autoCorrect: false,
+      autoCap: true,
+      autoSpacePeriod: true,
+      learnTyping: true,
+      keyPreviewPopup: true,
+      glideTyping: true,
+      translateEnabled: true,
+      autoTranslateClipboard: true,
+      emojiModernStyle: true,
+      showSticker: true,
+      showGif: true,
+      soundEnabled: false,
+      soundEffect: 'soft',
+      soundVolumePct: 70,
+      hapticEnabled: true,
+      hapticStrengthPct: 60,
+      incognitoMode: false,
+      encryptLocalData: true,
+      clipboardEnabled: true,
+      autoExpandEnabled: true,
+      aiAssistantEnabled: true,
+      syncEnabled: false
+    };
+
+    function makeThemeBackdrop(t) {
+      const svgMap = {
+        amoled: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><rect width='400' height='260' fill='#000000'/><radialGradient id='g' cx='50%' cy='0%' r='70%'><stop offset='0%' stop-color='#38bdf8' stop-opacity='0.18'/><stop offset='100%' stop-color='#000000' stop-opacity='0'/></radialGradient><rect width='400' height='260' fill='url(%23g)'/><line x1='24' y1='4' x2='376' y2='4' stroke='#38bdf8' stroke-opacity='0.55' stroke-width='2'/><path d='M0 220 Q140 175 260 225 T400 190' fill='none' stroke='#38bdf8' stroke-opacity='0.28' stroke-width='2'/></svg>`,
+        astronot: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='82%' cy='55%' r='52%'><stop offset='0%' stop-color='#38bdf8' stop-opacity='0.28'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='16%' cy='28%' r='42%'><stop offset='0%' stop-color='#6366f1' stop-opacity='0.28'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><circle cx='58' cy='72' r='22' fill='#3b82f6' fill-opacity='0.75'/><ellipse cx='58' cy='72' rx='44' ry='10' transform='rotate(-22 58 72)' fill='none' stroke='#93c5fd' stroke-opacity='0.8' stroke-width='2.5'/><g transform='translate(328,136)'><rect x='-15' y='-4' width='30' height='32' rx='9' fill='#e2e8f0' fill-opacity='0.85'/><circle cx='0' cy='-16' r='17' fill='#f8fafc'/><ellipse cx='0' cy='-16' rx='11' ry='8' fill='#0ea5e9'/><circle cx='-4' cy='-19' r='2.5' fill='#ffffff' fill-opacity='0.85'/></g><circle cx='120' cy='32' r='1.5' fill='#fff'/><circle cx='195' cy='48' r='1.8' fill='#fff'/><circle cx='252' cy='24' r='1.4' fill='#93c5fd'/><circle cx='150' cy='198' r='1.5' fill='#fff'/><circle cx='265' cy='214' r='1.8' fill='#fff'/></svg>`,
+        interstellar: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='30%' cy='32%' r='58%'><stop offset='0%' stop-color='#8b5cf6' stop-opacity='0.34'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='80%' cy='75%' r='52%'><stop offset='0%' stop-color='#06b6d4' stop-opacity='0.30'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><polyline points='48,66 96,112 148,74 205,134 275,68 342,108' fill='none' stroke='#c084fc' stroke-opacity='0.52' stroke-width='1.8'/><circle cx='48' cy='66' r='3' fill='#e9d5ff'/><circle cx='96' cy='112' r='3' fill='#e9d5ff'/><circle cx='148' cy='74' r='3' fill='#e9d5ff'/><circle cx='205' cy='134' r='3.5' fill='#fff'/><circle cx='275' cy='68' r='3' fill='#e9d5ff'/><circle cx='342' cy='108' r='3' fill='#e9d5ff'/><line x1='220' y1='208' x2='370' y2='162' stroke='#22d3ee' stroke-opacity='0.72' stroke-width='3' stroke-linecap='round'/><circle cx='65' cy='205' r='1.6' fill='#fff'/><circle cx='325' cy='35' r='1.8' fill='#fff'/></svg>`,
+        rose: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='20%' cy='28%' r='55%'><stop offset='0%' stop-color='#e11d48' stop-opacity='0.38'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='82%' cy='76%' r='55%'><stop offset='0%' stop-color='#9f1239' stop-opacity='0.36'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><g transform='translate(54,66)'><g fill='#e11d48' fill-opacity='0.52'><ellipse rx='12' ry='22' transform='rotate(0) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(60) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(120) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(180) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(240) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(300) translate(0,-14)'/></g><g fill='#fb7185' fill-opacity='0.65'><ellipse rx='7' ry='14' transform='rotate(18) translate(0,-8)'/><ellipse rx='7' ry='14' transform='rotate(90) translate(0,-8)'/><ellipse rx='7' ry='14' transform='rotate(162) translate(0,-8)'/><ellipse rx='7' ry='14' transform='rotate(234) translate(0,-8)'/><ellipse rx='7' ry='14' transform='rotate(306) translate(0,-8)'/></g><circle r='5' fill='#ffe4e6'/></g><g transform='translate(342,196) scale(1.15)'><g fill='#be123c' fill-opacity='0.55'><ellipse rx='12' ry='22' transform='rotate(0) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(60) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(120) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(180) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(240) translate(0,-14)'/><ellipse rx='12' ry='22' transform='rotate(300) translate(0,-14)'/></g><circle r='5' fill='#fda4af'/></g><path d='M0 226 Q125 170 265 232 T400 192' fill='none' stroke='#fb7185' stroke-opacity='0.42' stroke-width='2.5'/></svg>`,
+        sakura: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='22%' cy='25%' r='55%'><stop offset='0%' stop-color='#ec4899' stop-opacity='0.36'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='80%' cy='82%' r='52%'><stop offset='0%' stop-color='#a855f7' stop-opacity='0.32'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><path d='M0 218 Q130 175 245 224 T400 195' fill='none' stroke='#f472b6' stroke-opacity='0.45' stroke-width='3'/><g transform='translate(40,56)' fill='#f472b6' fill-opacity='0.82'><ellipse rx='6' ry='14' transform='rotate(0) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(72) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(144) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(216) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(288) translate(0,-10)'/><circle r='4' fill='#fdf2f8'/></g><g transform='translate(200,224) scale(1.1)' fill='#ec4899' fill-opacity='0.85'><ellipse rx='6' ry='14' transform='rotate(0) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(72) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(144) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(216) translate(0,-10)'/><ellipse rx='6' ry='14' transform='rotate(288) translate(0,-10)'/><circle r='4' fill='#fff'/></g><ellipse cx='120' cy='96' rx='7' ry='3' transform='rotate(25 120 96)' fill='#fbcfe8' fill-opacity='0.68'/><ellipse cx='295' cy='112' rx='7' ry='3' transform='rotate(-20 295 112)' fill='#fbcfe8' fill-opacity='0.65'/></svg>`,
+        lotus: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='50%' cy='82%' r='58%'><stop offset='0%' stop-color='#f59e0b' stop-opacity='0.34'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='50%' cy='35%' r='50%'><stop offset='0%' stop-color='#c084fc' stop-opacity='0.26'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><g transform='translate(200,218)'><ellipse rx='13' ry='48' transform='rotate(-44) translate(0,-24)' fill='#c084fc' fill-opacity='0.52'/><ellipse rx='13' ry='48' transform='rotate(44) translate(0,-24)' fill='#c084fc' fill-opacity='0.52'/><ellipse rx='13' ry='52' transform='rotate(-22) translate(0,-26)' fill='#e9d5ff' fill-opacity='0.58'/><ellipse rx='13' ry='52' transform='rotate(22) translate(0,-26)' fill='#e9d5ff' fill-opacity='0.58'/><ellipse rx='14' ry='56' transform='translate(0,-28)' fill='#fbbf24' fill-opacity='0.72'/></g><circle cx='90' cy='50' r='1.6' fill='#fde68a'/><circle cx='315' cy='62' r='1.8' fill='#fde68a'/></svg>`,
+        aurora: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='25%' cy='30%' r='60%'><stop offset='0%' stop-color='#10b981' stop-opacity='0.34'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='82%' cy='75%' r='55%'><stop offset='0%' stop-color='#38bdf8' stop-opacity='0.28'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><path d='M-20 82 Q110 25 220 95 T420 55' fill='none' stroke='#34d399' stroke-opacity='0.42' stroke-width='20' stroke-linecap='round'/><path d='M-20 138 Q140 85 260 148 T420 112' fill='none' stroke='#38bdf8' stroke-opacity='0.32' stroke-width='14' stroke-linecap='round'/><circle cx='54' cy='38' r='1.8' fill='#fff'/><circle cx='312' cy='46' r='2' fill='#fff'/></svg>`,
+        cyber: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='50%' cy='20%' r='65%'><stop offset='0%' stop-color='#8b5cf6' stop-opacity='0.34'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><g stroke='#a78bfa' stroke-opacity='0.28' stroke-width='1.2'><line x1='0' y1='64' x2='400' y2='64'/><line x1='0' y1='114' x2='400' y2='114'/><line x1='0' y1='164' x2='400' y2='164'/><line x1='0' y1='214' x2='400' y2='214'/><line x1='200' y1='0' x2='200' y2='260'/><line x1='150' y1='0' x2='90' y2='260'/><line x1='250' y1='0' x2='310' y2='260'/><line x1='100' y1='0' x2='0' y2='260'/><line x1='300' y1='0' x2='400' y2='260'/></g><line x1='0' y1='64' x2='400' y2='64' stroke='#22d3ee' stroke-opacity='0.8' stroke-width='2.5'/></svg>`,
+        luxury: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><radialGradient id='l1' cx='75%' cy='25%' r='55%'><stop offset='0%' stop-color='#f59e0b' stop-opacity='0.26'/><stop offset='100%' stop-color='#000' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='#000000'/><rect width='400' height='260' fill='url(%23l1)'/><line x1='0' y1='45' x2='180' y2='0' stroke='#fbbf24' stroke-opacity='0.42' stroke-width='1.6'/><line x1='220' y1='260' x2='400' y2='185' stroke='#fbbf24' stroke-opacity='0.42' stroke-width='1.6'/><line x1='310' y1='0' x2='400' y2='95' stroke='#fde68a' stroke-opacity='0.30' stroke-width='1.5'/></svg>`,
+        white_blue: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><linearGradient id='wb' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#f7faff'/><stop offset='100%' stop-color='#e1ecff'/></linearGradient><radialGradient id='l1' cx='18%' cy='15%' r='55%'><stop offset='0%' stop-color='#3b82f6' stop-opacity='0.14'/><stop offset='100%' stop-color='#3b82f6' stop-opacity='0'/></radialGradient><radialGradient id='l2' cx='88%' cy='88%' r='52%'><stop offset='0%' stop-color='#06b6d4' stop-opacity='0.12'/><stop offset='100%' stop-color='#06b6d4' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='url(%23wb)'/><rect width='400' height='260' fill='url(%23l1)'/><rect width='400' height='260' fill='url(%23l2)'/><line x1='20' y1='4' x2='380' y2='4' stroke='#2563eb' stroke-opacity='0.35' stroke-width='2'/><circle cx='355' cy='48' r='48' fill='#3b82f6' fill-opacity='0.06'/><path d='M0 220 Q130 180 265 224 T400 195' fill='none' stroke='#2563eb' stroke-opacity='0.12' stroke-width='2'/></svg>`,
+        crystal: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#eef3fb'/><stop offset='100%' stop-color='#dce7f9'/></linearGradient><radialGradient id='l1' cx='25%' cy='25%' r='55%'><stop offset='0%' stop-color='#60a5fa' stop-opacity='0.25'/><stop offset='100%' stop-color='#60a5fa' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='url(%23g)'/><rect width='400' height='260' fill='url(%23l1)'/><polygon points='0,0 180,0 0,160' fill='#3b82f6' fill-opacity='0.10'/><polygon points='400,260 220,260 400,100' fill='#a855f7' fill-opacity='0.09'/></svg>`,
+        dark_glow: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><linearGradient id='dg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#080b12'/><stop offset='100%' stop-color='#111827'/></linearGradient><radialGradient id='o1' cx='18%' cy='24%' r='35%'><stop offset='0%' stop-color='#38bdf8' stop-opacity='0.36'/><stop offset='100%' stop-color='#38bdf8' stop-opacity='0'/></radialGradient><radialGradient id='o2' cx='52%' cy='52%' r='36%'><stop offset='0%' stop-color='#818cf8' stop-opacity='0.30'/><stop offset='100%' stop-color='#818cf8' stop-opacity='0'/></radialGradient><radialGradient id='o3' cx='84%' cy='32%' r='34%'><stop offset='0%' stop-color='#22d3ee' stop-opacity='0.34'/><stop offset='100%' stop-color='#22d3ee' stop-opacity='0'/></radialGradient><radialGradient id='o4' cx='72%' cy='82%' r='34%'><stop offset='0%' stop-color='#3b82f6' stop-opacity='0.30'/><stop offset='100%' stop-color='#3b82f6' stop-opacity='0'/></radialGradient></defs><rect width='400' height='260' fill='url(%23dg)'/><rect width='400' height='260' fill='url(%23o1)'/><rect width='400' height='260' fill='url(%23o2)'/><rect width='400' height='260' fill='url(%23o3)'/><rect width='400' height='260' fill='url(%23o4)'/><line x1='30' y1='4' x2='370' y2='4' stroke='#38bdf8' stroke-opacity='0.65' stroke-width='2.5'/><circle cx='72' cy='62' r='2.5' fill='#e0f2fe'/><circle cx='208' cy='135' r='2.2' fill='#e0e7ff'/><circle cx='336' cy='83' r='2.5' fill='#cffafe'/><circle cx='288' cy='213' r='2.2' fill='#dbeafe'/></svg>`
+      };
+      const raw = svgMap[t.pattern] || svgMap.amoled;
+      return `url("data:image/svg+xml;utf8,${raw.replace(/#/g, '%23')}")`;
+    }
+
+    function makeKeyPillArt(t, idx) {
+      const v = idx % 4;
+      let raw = '';
+      if (t.pattern === 'astronot') {
+        const sx = 12 + v * 12;
+        const ring = (v === 1 || v === 3) ? `<circle cx='46' cy='10' r='5' fill='none' stroke='#93c5fd' stroke-opacity='0.45' stroke-width='1.1'/>` : '';
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><circle cx='${sx}' cy='11' r='1.3' fill='#93c5fd' fill-opacity='0.6'/><circle cx='${52 - v * 6}' cy='34' r='1.1' fill='#fff' fill-opacity='0.48'/>${ring}</svg>`;
+      } else if (t.pattern === 'interstellar') {
+        raw = v % 2 === 0
+          ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><polyline points='8,12 28,20 49,9' fill='none' stroke='#c084fc' stroke-opacity='0.42' stroke-width='1.2'/><circle cx='8' cy='12' r='1.4' fill='#e9d5ff' fill-opacity='0.65'/></svg>`
+          : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><line x1='10' y1='34' x2='50' y2='27' stroke='#22d3ee' stroke-opacity='0.42' stroke-width='1.2'/><circle cx='50' cy='27' r='1.4' fill='#cffafe' fill-opacity='0.65'/></svg>`;
+      } else if (t.pattern === 'rose') {
+        const cx = v % 2 === 0 ? 49 : 11;
+        const cy = v < 2 ? 11 : 33;
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><circle cx='${cx}' cy='${cy}' r='9' fill='#e11d48' fill-opacity='0.28'/><ellipse cx='${cx}' cy='${cy}' rx='5' ry='2.5' fill='#fda4af' fill-opacity='0.35'/></svg>`;
+      } else if (t.pattern === 'sakura') {
+        const cx = v % 2 === 0 ? 48 : 12;
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><g transform='translate(${cx},12) rotate(${idx * 18})' fill='#f472b6' fill-opacity='0.42'><ellipse rx='1.6' ry='4.5' transform='rotate(0) translate(0,-3)'/><ellipse rx='1.6' ry='4.5' transform='rotate(72) translate(0,-3)'/><ellipse rx='1.6' ry='4.5' transform='rotate(144) translate(0,-3)'/><ellipse rx='1.6' ry='4.5' transform='rotate(216) translate(0,-3)'/><ellipse rx='1.6' ry='4.5' transform='rotate(288) translate(0,-3)'/><circle r='1' fill='#fff'/></g></svg>`;
+      } else if (t.pattern === 'lotus') {
+        const cx = 16 + v * 9;
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><ellipse cx='${cx}' cy='36' rx='6' ry='9' fill='#fbbf24' fill-opacity='0.26'/><circle cx='48' cy='10' r='1.3' fill='#fde68a' fill-opacity='0.55'/></svg>`;
+      } else if (t.pattern === 'cyber') {
+        raw = v % 2 === 0
+          ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><polyline points='4,16 4,5 20,5' fill='none' stroke='#22d3ee' stroke-opacity='0.52' stroke-width='1.4'/></svg>`
+          : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><polyline points='56,28 56,39 40,39' fill='none' stroke='#a78bfa' stroke-opacity='0.52' stroke-width='1.4'/></svg>`;
+      } else if (t.pattern === 'luxury') {
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><line x1='${8 + v * 7}' y1='0' x2='${28 + v * 7}' y2='44' stroke='#fbbf24' stroke-opacity='0.34' stroke-width='1.3'/></svg>`;
+      } else if (t.pattern === 'aurora') {
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><defs><linearGradient id='au' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#34d399' stop-opacity='0.24'/><stop offset='100%' stop-color='#38bdf8' stop-opacity='0.18'/></linearGradient></defs><rect width='60' height='44' fill='url(%23au)'/></svg>`;
+      } else if (t.pattern === 'white_blue' || t.pattern === 'crystal') {
+        const cx = v % 2 === 0 ? 49 : 11;
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><circle cx='${cx}' cy='35' r='9' fill='#2563eb' fill-opacity='0.10'/><line x1='8' y1='2' x2='52' y2='2' stroke='#ffffff' stroke-opacity='0.85' stroke-width='2'/></svg>`;
+      } else if (t.pattern === 'dark_glow') {
+        const cols = ['#38bdf8', '#818cf8', '#22d3ee', '#60a5fa'];
+        const cx = 14 + v * 11;
+        const cy = v % 2 === 0 ? 11 : 33;
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><defs><radialGradient id='gl' cx='${cx * 1.6}%' cy='${cy * 2.2}%' r='62%'><stop offset='0%' stop-color='${cols[v]}' stop-opacity='0.38'/><stop offset='100%' stop-color='${cols[v]}' stop-opacity='0'/></radialGradient></defs><rect width='60' height='44' fill='url(%23gl)'/><line x1='10' y1='1.5' x2='50' y2='1.5' stroke='#bae6fd' stroke-opacity='0.48' stroke-width='1.5'/></svg>`;
+      } else {
+        raw = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><line x1='10' y1='1.5' x2='50' y2='1.5' stroke='${t.accent}' stroke-opacity='0.42' stroke-width='1.4'/></svg>`;
+      }
+      return `url("data:image/svg+xml;utf8,${raw.replace(/#/g, '%23')}")`;
+    }
+
+    const THEMES = {
+      super_amoled: { name: 'Super AMOLED', tagline: 'Hitam Pekat #000000 • Tajam & Jernih', pattern: 'amoled', accent: '#38bdf8', accentPressed: '#0284c7', accentSoft: '#0c2238', kbBg: '#000000', toolbar: 'rgba(6,8,12,0.9)', keyBg: 'rgba(13,16,23,0.82)', keyPressed: 'rgba(22,38,61,0.95)', border: 'rgba(56,189,248,0.58)', special: 'rgba(8,10,15,0.88)', specialPressed: 'rgba(17,30,48,0.95)', text: '#ffffff', hint: '#7dd3fc', shadow: '#000000', card: 'rgba(5,7,11,0.94)', input: '#000000' },
+      astronot: { name: 'Astronot AMOLED', tagline: 'Astronot & Planet • Hitam Pekat', pattern: 'astronot', accent: '#60a5fa', accentPressed: '#2563eb', accentSoft: '#112240', kbBg: '#000000', toolbar: 'rgba(7,11,20,0.88)', keyBg: 'rgba(13,20,36,0.74)', keyPressed: 'rgba(29,53,87,0.94)', border: 'rgba(96,165,250,0.6)', special: 'rgba(8,13,24,0.78)', specialPressed: 'rgba(22,39,66,0.94)', text: '#ffffff', hint: '#93c5fd', shadow: '#000000', card: 'rgba(6,10,20,0.92)', input: 'rgba(0,0,0,0.85)' },
+      antarbintang: { name: 'Antarbintang', tagline: 'Nebula Kosmik & Konstelasi Bintang', pattern: 'interstellar', accent: '#c084fc', accentPressed: '#9333ea', accentSoft: '#241242', kbBg: '#000000', toolbar: 'rgba(9,6,18,0.88)', keyBg: 'rgba(18,13,36,0.74)', keyPressed: 'rgba(49,31,94,0.94)', border: 'rgba(167,139,250,0.6)', special: 'rgba(11,8,24,0.78)', specialPressed: 'rgba(36,22,69,0.94)', text: '#ffffff', hint: '#ddd6fe', shadow: '#000000', card: 'rgba(8,5,18,0.92)', input: 'rgba(0,0,0,0.85)' },
+      dark_rose: { name: 'Rose Gelap', tagline: 'Mawar Merah Gelap • Hitam AMOLED', pattern: 'rose', accent: '#fb7185', accentPressed: '#e11d48', accentSoft: '#3b0a18', kbBg: '#000000', toolbar: 'rgba(16,3,8,0.88)', keyBg: 'rgba(28,6,15,0.74)', keyPressed: 'rgba(92,15,41,0.94)', border: 'rgba(244,63,94,0.6)', special: 'rgba(19,4,10,0.78)', specialPressed: 'rgba(66,10,30,0.94)', text: '#fff1f2', hint: '#fda4af', shadow: '#000000', card: 'rgba(14,3,7,0.92)', input: 'rgba(0,0,0,0.85)' },
+      sakura_neon: { name: 'Sakura Hitam', tagline: 'Bunga Sakura & Cahaya Neon AMOLED', pattern: 'sakura', accent: '#f472b6', accentPressed: '#db2777', accentSoft: '#3b0b42', kbBg: '#000000', toolbar: 'rgba(14,3,20,0.88)', keyBg: 'rgba(26,7,36,0.74)', keyPressed: 'rgba(89,20,110,0.94)', border: 'rgba(236,72,153,0.6)', special: 'rgba(18,5,25,0.78)', specialPressed: 'rgba(63,14,80,0.94)', text: '#fdf2f8', hint: '#f9a8d4', shadow: '#000000', card: 'rgba(13,3,18,0.92)', input: 'rgba(0,0,0,0.85)' },
+      bunga_lotus: { name: 'Bunga Malam', tagline: 'Bunga Lotus & Cahaya Emas AMOLED', pattern: 'lotus', accent: '#fbbf24', accentPressed: '#d97706', accentSoft: '#2b1f0b', kbBg: '#000000', toolbar: 'rgba(12,9,16,0.88)', keyBg: 'rgba(22,17,29,0.74)', keyPressed: 'rgba(61,43,22,0.94)', border: 'rgba(251,191,36,0.6)', special: 'rgba(15,11,20,0.78)', specialPressed: 'rgba(46,33,17,0.94)', text: '#fefce8', hint: '#fde68a', shadow: '#000000', card: 'rgba(11,8,16,0.92)', input: 'rgba(0,0,0,0.85)' },
+      cyber_purple: { name: 'Cyber AMOLED', tagline: 'Grid Neon Tajam & Hitam Pekat', pattern: 'cyber', accent: '#a78bfa', accentPressed: '#7c3aed', accentSoft: '#1f1245', kbBg: '#000000', toolbar: 'rgba(8,5,20,0.88)', keyBg: 'rgba(17,11,38,0.74)', keyPressed: 'rgba(52,32,115,0.94)', border: 'rgba(139,92,246,0.6)', special: 'rgba(12,7,27,0.78)', specialPressed: 'rgba(36,22,82,0.94)', text: '#ffffff', hint: '#c4b5fd', shadow: '#000000', card: 'rgba(7,4,18,0.92)', input: 'rgba(0,0,0,0.85)' },
+      dark_luxury: { name: 'Luxury Gold', tagline: 'Hitam Pekat & Kilau Emas 24K', pattern: 'luxury', accent: '#f59e0b', accentPressed: '#b45309', accentSoft: '#291e08', kbBg: '#000000', toolbar: 'rgba(10,9,6,0.88)', keyBg: 'rgba(20,18,13,0.76)', keyPressed: 'rgba(59,48,20,0.94)', border: 'rgba(217,119,6,0.6)', special: 'rgba(14,12,8,0.80)', specialPressed: 'rgba(43,35,15,0.94)', text: '#fefce8', hint: '#fcd34d', shadow: '#000000', card: 'rgba(9,8,5,0.92)', input: 'rgba(0,0,0,0.85)' },
+      aurora_borealis: { name: 'Aurora AMOLED', tagline: 'Gelombang Aurora & Hitam Pekat', pattern: 'aurora', accent: '#34d399', accentPressed: '#059669', accentSoft: '#082e28', kbBg: '#000000', toolbar: 'rgba(4,14,13,0.88)', keyBg: 'rgba(8,28,25,0.74)', keyPressed: 'rgba(16,66,58,0.94)', border: 'rgba(52,211,153,0.6)', special: 'rgba(5,19,17,0.78)', specialPressed: 'rgba(11,48,43,0.94)', text: '#ecfdf5', hint: '#6ee7b7', shadow: '#000000', card: 'rgba(3,12,11,0.92)', input: 'rgba(0,0,0,0.85)' },
+      nex_light: { name: 'White Blue Clean', tagline: 'Putih Bersih & Biru Modern', pattern: 'white_blue', accent: '#2563eb', accentPressed: '#1d4ed8', accentSoft: '#dbeafe', kbBg: '#f5f8ff', toolbar: 'rgba(255,255,255,0.95)', keyBg: '#ffffff', keyPressed: '#dbeafe', border: 'rgba(148,184,235,0.72)', special: '#e4eefc', specialPressed: '#c7ddfb', text: '#0f172a', hint: '#334155', shadow: '#c5d7f2', card: '#ffffff', input: '#f1f6ff' },
+      minimal_white: { name: 'Crystal Light', tagline: 'Putih Kristal & Cahaya Pastel', pattern: 'crystal', accent: '#2563eb', accentPressed: '#1d4ed8', accentSoft: '#dbeafe', kbBg: '#eaeff8', toolbar: 'rgba(255,255,255,0.88)', keyBg: 'rgba(255,255,255,0.92)', keyPressed: '#dbeafe', border: 'rgba(148,163,184,0.55)', special: 'rgba(220,231,247,0.88)', specialPressed: '#bfdbfe', text: '#0f172a', hint: '#475569', shadow: '#cbd8ee', card: 'rgba(255,255,255,0.94)', input: '#f4f7fc' },
+      nex_dark: { name: 'Dark Glow', tagline: 'Mode Gelap & Cahaya Neon Halus', pattern: 'dark_glow', accent: '#38bdf8', accentPressed: '#0284c7', accentSoft: 'rgba(56,189,248,0.18)', kbBg: '#080b12', toolbar: 'rgba(14,21,35,0.92)', keyBg: 'rgba(22,32,51,0.85)', keyPressed: '#1e3a5f', border: 'rgba(56,189,248,0.62)', special: 'rgba(15,23,42,0.88)', specialPressed: '#1d4ed8', text: '#f8fafc', hint: '#93c5fd', shadow: '#000000', card: 'rgba(12,19,34,0.95)', input: '#090e1a' }
+    };
+
+    let config = loadConfig();
+    state.lastSpaceTap = 0;
+    state.quickPanel = null;
+    state.settingsSection = null;
+    state.autoExpandMap = { otw: 'On the way!', gws: 'Get well soon!', tysm: 'Thank you so much!', '/alamat': 'Jl. Merdeka No. 10, Jakarta' };
+    state.personalDict = ['Makasih', 'Semangat', 'Kabari', 'Sayang', 'Sebentar'];
+    state.trHistory = [];
+    state.clipHistory = ['Halo, otw sekarang ya!', 'Terima kasih banyak 🙏'];
+    loadExtraData();
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        return raw ? { ...DEFAULT_CONFIG, ...JSON.parse(raw) } : { ...DEFAULT_CONFIG };
+      } catch (_) { return { ...DEFAULT_CONFIG }; }
+    }
+    function saveConfig() {
+      try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); } catch (_) {}
+      applyConfigToUI();
+    }
+    function loadExtraData() {
+      try {
+        const raw = localStorage.getItem(EXTRA_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d.autoExpandMap) state.autoExpandMap = d.autoExpandMap;
+          if (d.personalDict) state.personalDict = d.personalDict;
+          if (d.trHistory) state.trHistory = d.trHistory;
+        }
+      } catch (_) {}
+    }
+    function saveExtraData() {
+      try {
+        localStorage.setItem(EXTRA_KEY, JSON.stringify({
+          autoExpandMap: state.autoExpandMap,
+          personalDict: state.personalDict,
+          trHistory: state.trHistory
+        }));
+      } catch (_) {}
+    }
+
+    function applyConfigToUI() {
+      const t = THEMES[config.themeId] || THEMES.super_amoled;
+      const r = document.documentElement.style;
+      r.setProperty('--accent', t.accent);
+      r.setProperty('--accent-pressed', t.accentPressed);
+      r.setProperty('--accent-soft', t.accentSoft);
+      r.setProperty('--kb-bg', t.kbBg);
+      r.setProperty('--kb-toolbar', t.toolbar);
+      r.setProperty('--key-bg', t.keyBg);
+      r.setProperty('--key-pressed', t.keyPressed);
+      r.setProperty('--kb-key-list', t.border);
+      r.setProperty('--key-special', t.special);
+      r.setProperty('--key-special-pressed', t.specialPressed);
+      r.setProperty('--kb-special-border', t.border);
+      r.setProperty('--key-text', t.text);
+      r.setProperty('--key-hint', t.hint);
+      r.setProperty('--key-shadow', t.shadow);
+      r.setProperty('--translate-card', t.card);
+      r.setProperty('--translate-input', t.input);
+      r.setProperty('--border', t.border);
+      r.setProperty('--kb-backdrop', makeThemeBackdrop(t));
+      const isDark = config.themeId !== 'minimal_white' && config.themeId !== 'nex_light';
+      r.setProperty('--chat-bg', isDark ? '#090d16' : '#f8fafc');
+      r.setProperty('--chat-header', isDark ? '#111827' : '#ffffff');
+      r.setProperty('--bubble-in', isDark ? '#1e293b' : '#ffffff');
+      r.setProperty('--input-bar', isDark ? '#111827' : '#ffffff');
+      r.setProperty('--select-opt-bg', isDark ? '#0f172a' : '#ffffff');
+      r.setProperty('--select-opt-text', isDark ? '#f8fafc' : '#0f172a');
+
+      const rad = { flat: '3px', rounded: '8px', pill: '16px', bubble: '22px' }[config.keyShape] || '8px';
+      r.setProperty('--key-radius', rad);
+      r.setProperty('--key-gap', config.keySpacingDp + 'px');
+      r.setProperty('--row-height', config.keyHeightDp + 'px');
+      r.setProperty('--kb-opacity', String(config.transparencyPct / 100));
+      const fontMap = {
+        sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif',
+        serif: 'Georgia, "Times New Roman", serif',
+        mono: '"JetBrains Mono", Consolas, monospace'
+      };
+      r.setProperty('--kb-font', fontMap[config.fontStyle] || fontMap.sans);
+
+      const toolbarEl = document.querySelector('.kb-toolbar');
+      if (toolbarEl) toolbarEl.style.display = config.showToolbar ? 'flex' : 'none';
+      if (btnToggleTranslate) btnToggleTranslate.style.display = config.translateEnabled ? '' : 'none';
+      const gifBtn = document.getElementById('btnGifMode');
+      if (gifBtn) gifBtn.style.display = config.showGif ? '' : 'none';
+      const clipBtn = document.getElementById('btnClipboardHistory');
+      if (clipBtn) clipBtn.style.display = config.clipboardEnabled ? '' : 'none';
+
+      let wPct = config.keyboardScalePct;
+      if (config.oneHandedMode === 'left' || config.oneHandedMode === 'right') wPct = Math.min(wPct, 82);
+      if (config.oneHandedMode === 'floating') wPct = Math.min(wPct, 90);
+      keysGrid.style.width = wPct + '%';
+      keysGrid.style.marginLeft = config.oneHandedMode === 'right' ? 'auto' : (config.oneHandedMode === 'left' ? '0' : 'auto');
+      keysGrid.style.marginRight = config.oneHandedMode === 'left' ? 'auto' : (config.oneHandedMode === 'right' ? '0' : 'auto');
+    }
+
+    let audioCtx = null;
+    function playKeyFeedback(forceSound = false) {
+      if (config.hapticEnabled && navigator.vibrate) {
+        navigator.vibrate(Math.max(4, Math.round(config.hapticStrengthPct / 8)));
+      }
+      if ((config.soundEnabled || forceSound) && config.soundVolumePct > 0) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const vol = (Math.max(config.soundVolumePct, forceSound ? 45 : 0) / 100) * 0.14;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          if (config.soundEffect === 'click') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1650, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.024);
+            gain.gain.setValueAtTime(vol * 1.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.03);
+          } else if (config.soundEffect === 'type') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(820, now);
+            osc.frequency.exponentialRampToValueAtTime(190, now + 0.036);
+            gain.gain.setValueAtTime(vol * 0.9, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.042);
+          } else if (config.soundEffect === 'bubble') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(920, now + 0.034);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.04);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.030);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.034);
+          }
+        } catch (_) {}
+      }
+    }
+
+    function refreshPredictionBarInPlace() {
+      const bar = keysGrid.querySelector('.pred-bar');
+      if (!bar) return;
+      const tokens = state.chatText.split(/\s+/);
+      const cur = tokens[tokens.length - 1] || '';
+      const pool = Array.from(new Set([...state.personalDict, 'Halo', 'Makasih', 'Semangat', 'Baik', 'Bisa', 'Nanti', 'Maaf', 'Oke', 'Siap']));
+      const matches = (cur ? pool.filter(w => w.toLowerCase().startsWith(cur.toLowerCase()) && w.toLowerCase() !== cur.toLowerCase()) : pool).slice(0, 4);
+      bar.innerHTML = '';
+      matches.forEach(w => {
+        const b = document.createElement('button');
+        b.className = 'pred-chip';
+        b.textContent = w;
+        b.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          playKeyFeedback();
+          if (cur) state.chatText = state.chatText.slice(0, -cur.length);
+          state.chatText += w + ' ';
+          renderChatInput();
+          refreshPredictionBarInPlace();
+        });
+        bar.appendChild(b);
+      });
+    }
+
+    function renderPredictionBar() {
+      const bar = document.createElement('div');
+      bar.className = 'pred-bar';
+      keysGrid.appendChild(bar);
+      refreshPredictionBarInPlace();
+    }
+
+    function renderInlineQuickStrip() {
+      const strip = document.createElement('div');
+      strip.className = 'quick-inline-strip';
+      if (state.quickPanel === 'theme') {
+        Object.entries(THEMES).forEach(([id, t]) => {
+          const b = document.createElement('button');
+          b.className = 'quick-pill' + (config.themeId === id ? ' active' : '');
+          b.textContent = (config.themeId === id ? '✓ ' : '') + t.name;
+          b.addEventListener('click', () => {
+            config.themeId = id;
+            saveConfig();
+            renderKeyboard();
+            renderSettings();
+          });
+          strip.appendChild(b);
+        });
+      } else if (state.quickPanel === 'ai') {
+        [['Rapikan', 'clean'], ['😊 Santai', 'chill'], ['💼 Formal', 'formal'], ['❤️ Romantis', 'romantic']].forEach(([lbl, st]) => {
+          const b = document.createElement('button');
+          b.className = 'quick-pill';
+          b.textContent = lbl;
+          b.addEventListener('click', () => {
+            const target = state.translateOpen ? state.trInput : state.chatText;
+            if (!target.trim()) { showKeyPopup(b, 'Ketik teks dulu'); return; }
+            let out = target.trim();
+            if (st === 'formal') out = out.charAt(0).toUpperCase() + out.slice(1).replace(/\baku\b/gi, 'saya').replace(/\bkamu\b/gi, 'Anda') + (/[.!?]$/.test(out) ? '' : '.');
+            else if (st === 'romantic') out = out + ' ❤️';
+            else if (st === 'chill') out = out.toLowerCase().replace(/\bsaya\b/g, 'aku');
+            else out = out.replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase());
+            if (state.translateOpen) { state.trInput = out; renderTranslatePanel(); }
+            else { state.chatText = out; renderChatInput(); }
+            state.quickPanel = null;
+            renderKeyboard();
+          });
+          strip.appendChild(b);
+        });
+      }
+      keysGrid.appendChild(strip);
+    }
+
+    function renderGifStickerPicker() {
+      keysGrid.innerHTML = '';
+      const stickers = ['(づ｡◕‿‿◕｡)づ', '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', '¯\\_(ツ)_/¯', '(ง •̀_•́)ง', '(｡♥‿♥｡)', '(✿◠‿◠)', 'Semangat!', '❤️ Love U!', '😂 Ngakak!', '🔥 Gaspol!'];
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;max-height:175px;overflow-y:auto;padding:2px;';
+      stickers.forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'key';
+        b.style.cssText = 'height:38px;font-size:12px;';
+        b.textContent = s;
+        b.addEventListener('click', () => { playKeyFeedback(); handleText(s); });
+        wrap.appendChild(b);
+      });
+      keysGrid.appendChild(wrap);
+      const bottom = document.createElement('div');
+      bottom.className = 'key-row';
+      bottom.style.marginTop = '5px';
+      [{ label: 'ABC', type: 'abc', flex: 1.6, special: true }, { label: 'Spasi', type: 'space', flex: 4.8 }, { label: '⌫', type: 'backspace', flex: 1.6, special: true }].forEach(k => {
+        const btn = document.createElement('button');
+        btn.className = 'key' + (k.special ? ' special' : '') + (k.type === 'space' ? ' space' : '');
+        btn.style.flex = String(k.flex);
+        btn.textContent = k.label;
+        btn.addEventListener('click', () => { playKeyFeedback(); handleKeyAction(k); });
+        bottom.appendChild(btn);
+      });
+      keysGrid.appendChild(bottom);
+    }
+
+    const SETTINGS_MENUS = [
+      { id: 'general', icon: '⚙', title: '1. Umum', sub: 'Bahasa, mode satu tangan, ukuran, tinggi, jarak, layout' },
+      { id: 'theme', icon: '🎨', title: '2. Tampilan & Tema', sub: '10 tema Super AMOLED/HD, transparansi, bentuk tombol, font' },
+      { id: 'typing', icon: 'A', title: '3. Pengetikan', sub: 'Prediksi kata, koreksi, auto kapital, spasi, kamus pribadi' },
+      { id: 'translate', icon: '🌐', title: '4. Translate (Penerjemah)', sub: 'Mood, gender, relations, auto translate, riwayat' },
+      { id: 'emoji', icon: '☺', title: '5. Emoji, GIF & Stiker', sub: 'Emoji modern, GIF, stiker, riwayat & favorit' },
+      { id: 'sound', icon: '🔊', title: '6. Suara & Getaran', sub: 'Suara tombol, efek suara, volume, getaran haptic' },
+      { id: 'privacy', icon: '🛡', title: '7. Privasi & Keamanan', sub: 'Mode privat (incognito), enkripsi, izin & hapus data' },
+      { id: 'smart', icon: '⚡', title: '8. Pintasan & Fitur Cerdas', sub: 'Clipboard, Ketik Suara, Quick Text, Auto Expand (otw)' },
+      { id: 'backup', icon: '☁', title: '9. Cadangan & Sinkronisasi', sub: 'Backup JSON, pulihkan data, sinkronisasi' },
+      { id: 'about', icon: 'ℹ', title: '10. Tentang', sub: 'Versi, status koneksi online/offline, privasi' }
+    ];
+
+    function makeToggleRow(title, sub, val, onToggle) {
+      const row = document.createElement('div');
+      row.className = 'set-row';
+      row.innerHTML = `<div><div class="set-title">${title}</div><div class="set-sub">${sub}</div></div>`;
+      const btn = document.createElement('button');
+      btn.className = 'set-switch' + (val ? ' on' : '');
+      btn.addEventListener('click', () => { onToggle(!val); saveConfig(); renderKeyboard(); renderSettings(); });
+      row.appendChild(btn);
+      return row;
+    }
+
+    function makeSliderRow(title, val, min, max, unit, onChange) {
+      const row = document.createElement('div');
+      row.className = 'set-row-col';
+      row.innerHTML = `<div style="display:flex;justify-content:space-between;"><span class="set-title">${title}</span><span style="color:#38bdf8;font-size:12px;font-weight:700;">${val}${unit}</span></div>`;
+      const inp = document.createElement('input');
+      inp.type = 'range'; inp.className = 'set-slider'; inp.min = min; inp.max = max; inp.value = val;
+      inp.addEventListener('input', () => {
+        row.querySelector('span:last-child').textContent = inp.value + unit;
+        onChange(Number(inp.value));
+        saveConfig();
+        renderKeyboard();
+      });
+      row.appendChild(inp);
+      return row;
+    }
+
+    function makeChoiceRow(title, options, current, onPick) {
+      const row = document.createElement('div');
+      row.className = 'set-row-col';
+      row.innerHTML = `<div class="set-title">${title}</div>`;
+      const box = document.createElement('div');
+      box.className = 'set-choices';
+      options.forEach(([id, lbl]) => {
+        const b = document.createElement('button');
+        b.className = 'set-choice-btn' + (current === id ? ' active' : '');
+        b.textContent = lbl;
+        b.addEventListener('click', () => { onPick(id); saveConfig(); renderKeyboard(); renderSettings(); });
+        box.appendChild(b);
+      });
+      row.appendChild(box);
+      return row;
+    }
+
+    function updateOnlineBadges() {
+      const online = navigator.onLine;
+      ['previewNetBadge', 'settingsNetStatus'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = online ? '● Online' : '● Offline';
+          el.classList.toggle('offline', !online);
+        }
+      });
+    }
+
+    function renderSettings() {
+      updateOnlineBadges();
+      const body = document.getElementById('settingsBody');
+      const back = document.getElementById('btnSettingsBack');
+      const title = document.getElementById('settingsTitle');
+      if (!body) return;
+      body.className = 'settings-menu-grid settings-anim';
+      body.innerHTML = '';
+      const active = SETTINGS_MENUS.find(m => m.id === state.settingsSection);
+      back.style.display = active ? '' : 'none';
+      title.textContent = active ? active.title : 'Pengaturan Keyboard (10 Menu)';
+
+      if (!active) {
+        SETTINGS_MENUS.forEach(m => {
+          const item = document.createElement('button');
+          item.className = 'set-menu-item';
+          item.innerHTML = `<div class="set-menu-icon">${m.icon}</div><div style="flex:1;"><div class="set-title">${m.title}</div><div class="set-sub">${m.sub}</div></div><span style="color:#94a3b8;font-size:18px;">›</span>`;
+          item.addEventListener('click', () => { state.settingsSection = m.id; renderSettings(); });
+          body.appendChild(item);
+        });
+        return;
+      }
+
+      if (active.id === 'general') {
+        body.appendChild(makeChoiceRow('Mode Penggunaan', [['standard','Standar'],['left','Satu Tangan Kiri'],['right','Satu Tangan Kanan'],['floating','Kompak']], config.oneHandedMode, v => config.oneHandedMode = v));
+        body.appendChild(makeSliderRow('Ukuran Lebar Keyboard', config.keyboardScalePct, 75, 100, '%', v => config.keyboardScalePct = v));
+        body.appendChild(makeSliderRow('Tinggi Tombol', config.keyHeightDp, 36, 56, 'px', v => config.keyHeightDp = v));
+        body.appendChild(makeSliderRow('Jarak Antar Tombol', config.keySpacingDp, 2, 10, 'px', v => config.keySpacingDp = v));
+        body.appendChild(makeChoiceRow('Tata Letak Keyboard', [['qwerty','QWERTY'],['qwertz','QWERTZ']], config.keyboardLayout, v => config.keyboardLayout = v));
+        body.appendChild(makeToggleRow('Tampilkan Bar Alat (Toolbar)', 'Translate, Emoji, GIF, Clipboard, Tema', config.showToolbar, v => config.showToolbar = v));
+      } else if (active.id === 'theme') {
+        const box = document.createElement('div');
+        box.className = 'set-row-col';
+        box.innerHTML = '<div class="set-title">Pilih Tema Keyboard</div>';
+        const grid = document.createElement('div');
+        grid.className = 'set-theme-grid';
+        Object.entries(THEMES).forEach(([id, t]) => {
+          const card = document.createElement('button');
+          card.className = 'set-theme-card' + (config.themeId === id ? ' active' : '');
+          card.innerHTML = `<span class="set-theme-dot" style="background:${t.accent};"></span><span>${t.name}</span>`;
+          card.addEventListener('click', () => { config.themeId = id; saveConfig(); renderKeyboard(); renderSettings(); });
+          grid.appendChild(card);
+        });
+        box.appendChild(grid);
+        body.appendChild(box);
+        body.appendChild(makeSliderRow('Transparansi Tombol', config.transparencyPct, 50, 100, '%', v => config.transparencyPct = v));
+        body.appendChild(makeChoiceRow('Bentuk Tombol', [['flat','Rata'],['rounded','Rounded'],['pill','Pill'],['bubble','Bubble']], config.keyShape, v => config.keyShape = v));
+        body.appendChild(makeChoiceRow('Font Keyboard', [['sans','NEX Sans'],['serif','Serif'],['mono','Mono']], config.fontStyle, v => config.fontStyle = v));
+        body.appendChild(makeToggleRow('Animasi Tekan Tombol', 'Popup huruf saat menekan tombol', config.animationsEnabled, v => config.animationsEnabled = v));
+      } else if (active.id === 'typing') {
+        body.appendChild(makeToggleRow('Ketik Usap / Coret-Coret', 'Usap melintasi huruf dengan jejak cahaya untuk ketik cepat', config.glideTyping, v => config.glideTyping = v));
+        body.appendChild(makeToggleRow('Bubble Huruf Saat Ketik', 'Tampilkan balon huruf besar di atas tombol yang ditekan', config.keyPreviewPopup, v => config.keyPreviewPopup = v));
+        body.appendChild(makeToggleRow('Prediksi Kata (Next Word)', 'Bar saran kata di atas tombol QWERTY', config.wordPrediction, v => config.wordPrediction = v));
+        body.appendChild(makeToggleRow('Koreksi Otomatis', 'Perbaiki salah ketik umum otomatis', config.autoCorrect, v => config.autoCorrect = v));
+        body.appendChild(makeToggleRow('Auto Kapitalisasi', 'Kapital otomatis di awal kalimat', config.autoCap, v => config.autoCap = v));
+        body.appendChild(makeToggleRow('Spasi Otomatis (Titik Cepat)', 'Ketuk Spasi 2x untuk menambahkan titik', config.autoSpacePeriod, v => config.autoSpacePeriod = v));
+        body.appendChild(makeToggleRow('Belajar dari Pengetikan', 'Simpan kata baru ke kamus pribadi', config.learnTyping, v => config.learnTyping = v));
+        const dictRow = document.createElement('div');
+        dictRow.className = 'set-row-col';
+        dictRow.innerHTML = `<div class="set-title">Kamus Pribadi (${state.personalDict.length} kata)</div><div class="set-sub">${state.personalDict.slice(0, 10).join(', ') || 'Kosong'}</div>`;
+        const btnAdd = document.createElement('button');
+        btnAdd.className = 'set-choice-btn active';
+        btnAdd.textContent = '+ Tambah Kata';
+        btnAdd.addEventListener('click', () => {
+          const w = prompt('Masukkan kata baru untuk kamus pribadi:');
+          if (w && w.trim()) { state.personalDict.unshift(w.trim()); saveExtraData(); renderSettings(); renderKeyboard(); }
+        });
+        dictRow.appendChild(btnAdd);
+        body.appendChild(dictRow);
+      } else if (active.id === 'translate') {
+        body.appendChild(makeToggleRow('Aktifkan Fitur Translate', 'Tampilkan tombol Translate di toolbar', config.translateEnabled, v => config.translateEnabled = v));
+        body.appendChild(makeChoiceRow('Gender Default', [['female','Cewe'],['male','Cowo']], state.gender, v => { state.gender = v; renderTranslatePanel(); }));
+        body.appendChild(makeChoiceRow('Relations Default', [['kenalan','Kenalan'],['pdkt','PDKT'],['gebetan','Gebetan']], state.stages[state.stageIndex].id, v => { state.stageIndex = state.stages.findIndex(s => s.id === v); renderTranslatePanel(); }));
+        body.appendChild(makeChoiceRow('Mood Default', state.moods.map(m => [m.id, m.label]), state.moods[state.moodIndex].id, v => { state.moodIndex = state.moods.findIndex(m => m.id === v); renderTranslatePanel(); }));
+        body.appendChild(makeToggleRow('Auto Translate Clipboard', 'Terjemahkan teks yang baru disalin', config.autoTranslateClipboard, v => config.autoTranslateClipboard = v));
+        const hRow = document.createElement('div');
+        hRow.className = 'set-row-col';
+        hRow.innerHTML = `<div class="set-title">Riwayat Terjemahan (${state.trHistory.length})</div><div class="set-sub">${state.trHistory.slice(0, 4).join(' | ') || 'Belum ada riwayat'}</div>`;
+        body.appendChild(hRow);
+      } else if (active.id === 'emoji') {
+        body.appendChild(makeToggleRow('Emoji Modern (NEX Style)', 'Grid 8 kolom + kategori ikon outline', config.emojiModernStyle, v => config.emojiModernStyle = v));
+        body.appendChild(makeToggleRow('Tampilkan Tombol GIF', 'Panel GIF & Kaomoji di toolbar', config.showGif, v => config.showGif = v));
+        body.appendChild(makeToggleRow('Tampilkan Stiker', 'Paket stiker teks ekspresif', config.showSticker, v => config.showSticker = v));
+      } else if (active.id === 'sound') {
+        body.appendChild(makeToggleRow('Suara Tombol', 'Efek suara klik Web Audio saat mengetik', config.soundEnabled, v => { config.soundEnabled = v; if (v) playKeyFeedback(true); }));
+        body.appendChild(makeChoiceRow('Pilih Efek Suara', [['soft','Klik Lembut'],['click','Mekanik'],['type','Mesin Tik'],['bubble','Pop Halus']], config.soundEffect, v => { config.soundEffect = v; playKeyFeedback(true); }));
+        body.appendChild(makeSliderRow('Volume Suara', config.soundVolumePct, 0, 100, '%', v => { config.soundVolumePct = v; if (config.soundEnabled) playKeyFeedback(true); }));
+        body.appendChild(makeToggleRow('Getaran (Haptic Feedback)', 'Getaran saat tombol ditekan', config.hapticEnabled, v => config.hapticEnabled = v));
+        body.appendChild(makeSliderRow('Kekuatan Getaran', config.hapticStrengthPct, 10, 100, '%', v => config.hapticStrengthPct = v));
+      } else if (active.id === 'privacy') {
+        body.appendChild(makeToggleRow('Mode Privat (Incognito)', 'Jangan simpan riwayat terjemahan atau kata baru', config.incognitoMode, v => config.incognitoMode = v));
+        body.appendChild(makeToggleRow('Proteksi Data Lokal', 'Lindungi konfigurasi lokal di penyimpanan perangkat', config.encryptLocalData, v => config.encryptLocalData = v));
+        const clr = document.createElement('button');
+        clr.className = 'set-choice-btn';
+        clr.textContent = '🗑 Hapus Semua Riwayat & Kamus';
+        clr.addEventListener('click', () => {
+          state.trHistory = []; state.recentEmojis = []; state.personalDict = [];
+          saveExtraData(); renderSettings(); renderKeyboard();
+          alert('Riwayat terjemahan, emoji terakhir, dan kamus pribadi telah dihapus.');
+        });
+        body.appendChild(clr);
+      } else if (active.id === 'smart') {
+        body.appendChild(makeToggleRow('Clipboard Pintar & Tempel Cepat', 'Simpan salinan & buka panel tempel dari toolbar', config.clipboardEnabled, v => config.clipboardEnabled = v));
+        body.appendChild(makeToggleRow('Auto Expand & Macro', 'Ubah singkatan saat tekan Spasi (mis. otw → On the way!)', config.autoExpandEnabled, v => config.autoExpandEnabled = v));
+        const expRow = document.createElement('div');
+        expRow.className = 'set-row-col';
+        expRow.innerHTML = `<div class="set-title">Pintasan Auto Expand</div><div class="set-sub">${Object.entries(state.autoExpandMap).map(([k,v]) => `${k} → ${v}`).join(' • ')}</div>`;
+        const addExp = document.createElement('button');
+        addExp.className = 'set-choice-btn active';
+        addExp.textContent = '+ Tambah Pintasan Baru';
+        addExp.addEventListener('click', () => {
+          const k = prompt('Singkatan (mis. /lokasi):');
+          const v = k ? prompt(`Teks lengkap untuk "${k}":`) : null;
+          if (k && v) { state.autoExpandMap[k.trim().toLowerCase()] = v.trim(); saveExtraData(); renderSettings(); }
+        });
+        expRow.appendChild(addExp);
+        body.appendChild(expRow);
+      } else if (active.id === 'backup') {
+        body.appendChild(makeToggleRow('Sinkronisasi Otomatis', 'Sinkronkan tema, kamus, dan pintasan', config.syncEnabled, v => config.syncEnabled = v));
+        const expBtn = document.createElement('button');
+        expBtn.className = 'set-choice-btn active';
+        expBtn.textContent = '📤 Backup Pengaturan (Salin JSON)';
+        expBtn.addEventListener('click', () => {
+          const json = JSON.stringify({ config, autoExpandMap: state.autoExpandMap, personalDict: state.personalDict }, null, 2);
+          if (navigator.clipboard) navigator.clipboard.writeText(json).catch(() => {});
+          prompt('Salin JSON backup ini:', json);
+        });
+        const impBtn = document.createElement('button');
+        impBtn.className = 'set-choice-btn';
+        impBtn.textContent = '📥 Pulihkan Data (Tempel JSON)';
+        impBtn.addEventListener('click', () => {
+          const raw = prompt('Tempel JSON backup di sini:');
+          if (!raw) return;
+          try {
+            const d = JSON.parse(raw);
+            if (d.config) config = { ...DEFAULT_CONFIG, ...d.config };
+            if (d.autoExpandMap) state.autoExpandMap = d.autoExpandMap;
+            if (d.personalDict) state.personalDict = d.personalDict;
+            saveConfig(); saveExtraData(); renderKeyboard(); renderSettings();
+            alert('Pengaturan berhasil dipulihkan!');
+          } catch (_) { alert('JSON backup tidak valid.'); }
+        });
+        body.appendChild(expBtn);
+        body.appendChild(impBtn);
+      } else if (active.id === 'about') {
+        const info = document.createElement('div');
+        info.className = 'set-row-col';
+        info.innerHTML = `
+          <div class="set-title">Nex Keyboard v1.0.0</div>
+          <div class="set-sub">Pengembang &amp; Pemegang Hak Cipta: <strong>Indra Dwiky</strong> (© 2026)</div>
+          <div class="set-sub">Email Resmi: indrabinaries@gmail.com • Berlaku: 3 Desember 2026</div>
+          <div class="set-sub">Status Koneksi: ${navigator.onLine ? 'Online (Terjemahan Live Aktif)' : 'Offline (Mode Kamus Lokal)'}</div>
+        `;
+        const legal = document.createElement('div');
+        legal.className = 'set-row-col';
+        legal.innerHTML = `
+          <div class="set-title">Hak Cipta &amp; Kebijakan Privasi</div>
+          <div class="set-sub"><strong>Bagian I — Hak Cipta:</strong> © 2026 Indra Dwiky. Seluruh Hak Dilindungi (merek, logo, UI/UX, tata letak, kode, tema &amp; ilustrasi orisinal).</div>
+          <div class="set-sub"><strong>Bagian II — Privasi:</strong> Tanpa akun wajib. Pemrosesan hybrid (lokal di perangkat &amp; daring saat Translate dipakai). Disusun sesuai UU PDP No. 27 Tahun 2022, Google Play Store &amp; Apple App Store.</div>
+          <div class="set-sub" style="color:#38bdf8;font-weight:700;">Mengetik Lebih Natural. Menerjemahkan Tanpa Kaku. Bebas Mengekspresikan Diri.</div>
+        `;
+        body.appendChild(info);
+        body.appendChild(legal);
+      }
+    }
+
+    document.getElementById('btnSettingsBack')?.addEventListener('click', () => {
+      state.settingsSection = null;
+      renderSettings();
+    });
+    document.getElementById('btnResetSettingsTop')?.addEventListener('click', () => {
+      if (confirm('Kembalikan seluruh pengaturan ke awal?')) {
+        config = { ...DEFAULT_CONFIG };
+        localStorage.removeItem(CONFIG_KEY);
+        saveConfig();
+        renderKeyboard();
+        renderSettings();
+      }
+    });
+    window.addEventListener('online', updateOnlineBadges);
+    window.addEventListener('offline', updateOnlineBadges);
+
+    // Event bindings
+    btnToggleTranslate.addEventListener('click', () => {
+      state.translateOpen = !state.translateOpen;
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+
+    btnEmojiMode.addEventListener('click', () => {
+      state.mode = state.mode === 'emoji' ? 'qwerty' : 'emoji';
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+
+    let voiceRec = null;
+    let isListeningVoice = false;
+    document.getElementById('btnVoiceInput')?.addEventListener('click', () => {
+      const micBtn = document.getElementById('btnVoiceInput');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showKeyPopup(micBtn, 'Browser tidak mendukung Voice');
+        return;
+      }
+      if (isListeningVoice && voiceRec) {
+        voiceRec.stop();
+        return;
+      }
+      voiceRec = new SR();
+      voiceRec.lang = state.sourceLang === 'en' ? 'en-US' : 'id-ID';
+      voiceRec.interimResults = false;
+      isListeningVoice = true;
+      micBtn.classList.add('mic-listening');
+      showKeyPopup(micBtn, '🎙 Bicara...');
+      voiceRec.onresult = (ev) => {
+        const said = Array.from(ev.results).map(r => r[0].transcript).join(' ').trim();
+        if (said) handleText(said + ' ');
+      };
+      voiceRec.onerror = () => {
+        isListeningVoice = false;
+        micBtn.classList.remove('mic-listening');
+        showKeyPopup(micBtn, 'Izin mic ditolak');
+      };
+      voiceRec.onend = () => {
+        isListeningVoice = false;
+        micBtn.classList.remove('mic-listening');
+      };
+      voiceRec.start();
+    });
+    document.getElementById('btnGifMode')?.addEventListener('click', () => {
+      state.mode = state.mode === 'gif' ? 'qwerty' : 'gif';
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+    document.getElementById('btnClipboardHistory')?.addEventListener('click', async () => {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const clip = (await navigator.clipboard.readText()).trim();
+          if (clip && !config.incognitoMode && !state.clipHistory.includes(clip)) {
+            state.clipHistory.unshift(clip);
+            state.clipHistory = state.clipHistory.slice(0, 12);
+          }
+        } catch (_) {}
+      }
+      state.mode = state.mode === 'clipboard' ? 'qwerty' : 'clipboard';
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+    document.getElementById('btnThemePicker')?.addEventListener('click', () => {
+      state.quickPanel = null;
+      state.mode = state.mode === 'theme' ? 'qwerty' : 'theme';
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+    document.getElementById('btnSettings')?.addEventListener('click', () => {
+      document.querySelector('.settings-shell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    document.getElementById('btnCloseTr').addEventListener('click', () => {
+      state.translateOpen = false;
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+
+    const btnClearTr = document.getElementById('btnClearTr');
+    if (btnClearTr) {
+      btnClearTr.addEventListener('click', () => {
+        state.trInput = '';
+        state.trOutput = '';
+        renderTranslatePanel();
+      });
+    }
+
+    const btnCopyTr = document.getElementById('btnCopyTr');
+    if (btnCopyTr) {
+      btnCopyTr.addEventListener('click', () => {
+        const txt = (state.trOutput || state.trInput).trim();
+        if (txt && navigator.clipboard) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        showKeyPopup(btnCopyTr, 'Disalin!');
+      });
+    }
+
+    const btnHistoryTr = document.getElementById('btnHistoryTr');
+    if (btnHistoryTr) {
+      btnHistoryTr.addEventListener('click', () => {
+        const msg = state.trHistory.length ? state.trHistory[0] : 'Belum ada riwayat';
+        showKeyPopup(btnHistoryTr, msg);
+      });
+    }
+
+    const btnToggleFilter = document.getElementById('btnToggleFilter');
+    const trFilterSection = document.getElementById('trFilterSection');
+    if (btnToggleFilter && trFilterSection) {
+      btnToggleFilter.addEventListener('click', () => {
+        const isOpen = trFilterSection.style.display !== 'none';
+        trFilterSection.style.display = isOpen ? 'none' : 'flex';
+        btnToggleFilter.textContent = isOpen ? 'Filter ▾' : 'Filter ▴';
+        btnToggleFilter.style.background = isOpen ? 'var(--key-special)' : 'var(--accent)';
+        btnToggleFilter.style.color = isOpen ? 'var(--accent)' : '#ffffff';
+      });
+    }
+
+    srcLangEl.addEventListener('change', () => {
+      state.sourceLang = srcLangEl.value;
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+
+    tgtLangEl.addEventListener('change', () => {
+      state.targetLang = tgtLangEl.value;
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+
+    document.getElementById('btnSwap').addEventListener('click', () => {
+      const prev = state.sourceLang;
+      state.sourceLang = state.targetLang;
+      state.targetLang = prev;
+      srcLangEl.value = state.sourceLang;
+      tgtLangEl.value = state.targetLang;
+      renderTranslatePanel();
+      renderKeyboard();
+    });
+
+    if (btnGenderCycle) {
+      btnGenderCycle.addEventListener('click', () => {
+        state.gender = state.gender === 'female' ? 'male' : 'female';
+        renderTranslatePanel();
+      });
+    }
+
+    btnStage.addEventListener('click', () => {
+      state.stageIndex = (state.stageIndex + 1) % state.stages.length;
+      renderTranslatePanel();
+    });
+
+    btnTone.addEventListener('click', () => {
+      state.moodIndex = (state.moodIndex + 1) % state.moods.length;
+      renderTranslatePanel();
+    });
+
+    document.getElementById('btnCommitTr').addEventListener('click', commitTranslation);
+    document.getElementById('btnSendChat').addEventListener('click', sendChatMessage);
+
+    document.querySelectorAll('.demo-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        state.translateOpen = true;
+        state.sourceLang = chip.dataset.src || 'id';
+        state.targetLang = chip.dataset.tgt || 'en';
+        srcLangEl.value = state.sourceLang;
+        tgtLangEl.value = state.targetLang;
+        state.trInput = chip.dataset.phrase;
+        renderTranslatePanel();
+        renderKeyboard();
+      });
+    });
+
+    function setPlatform(p) {
+      state.platform = p;
+      phoneFrame.dataset.platform = p;
+      osLabel.textContent = p === 'android' ? 'Android - NEX IME' : 'iOS - NEX Keyboard';
+      document.getElementById('platAndroid').classList.toggle('active', p === 'android');
+      document.getElementById('platIos').classList.toggle('active', p === 'ios');
+      renderKeyboard();
+    }
+
+    document.getElementById('platAndroid').addEventListener('click', () => setPlatform('android'));
+    document.getElementById('platIos').addEventListener('click', () => setPlatform('ios'));
+
+    // Physical keyboard support for effortless testing on PC
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'SELECT') return;
+      if (e.key === 'Backspace') { e.preventDefault(); handleBackspace(); }
+      else if (e.key === 'Enter') { e.preventDefault(); handleKeyAction({ type: 'enter' }); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        handleText(e.key);
+      }
+    });
+
+    renderTranslatePanel();
+    renderKeyboard();
+    renderSettings();
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nex_accent">#38BDF8</color>
+    <color name="nex_accent_pressed">#0284C7</color>
+    <color name="nex_accent_action">#0EA5E9</color>
+    <color name="nex_accent_soft">#132A4A</color>
+
+    <!-- Dark + Light Blue Keyboard Palette -->
+    <color name="kb_bg">#0B1120</color>
+    <color name="kb_toolbar_bg">#0F172A</color>
+    <color name="kb_key_bg">#1E293B</color>
+    <color name="kb_key_pressed">#1E3A5F</color>
+    <color name="kb_key_border_nex">#2D4463</color>
+    <color name="kb_special_bg">#162032</color>
+    <color name="kb_special_pressed">#1E3A5F</color>
+    <color name="kb_text">#F8FAFC</color>
+    <color name="kb_hint">#7DD3FC</color>
+    <color name="kb_border">#243652</color>
+    <color name="kb_translate_card">#111C33</color>
+    <color name="kb_translate_input">#0B1324</color>
+    <color name="kb_white">#FFFFFF</color>
+</resources>
