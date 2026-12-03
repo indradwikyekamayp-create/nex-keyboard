@@ -474,8 +474,8 @@ final class NexKeySoundPlayer {
         data.append(contentsOf: "data".utf8)
         var ds = dataSize.littleEndian
         data.append(Data(bytes: &ds, count: 4))
-        samples.withUnsafeBufferPointer { buf in
-            data.append(UnsafeBufferPointer(start: UnsafeRawPointer(buf.baseAddress!).assumingMemoryBound(to: UInt8.self), count: Int(dataSize)))
+        samples.withUnsafeBytes { raw in
+            data.append(contentsOf: raw)
         }
         return data
     }

@@ -58,10 +58,12 @@ final class KeyboardViewController: UIInputViewController {
 
     private func openContainerApp(path: String) {
         guard let url = URL(string: "nexkeyboard://\(path)") else { return }
+        extensionContext?.open(url, completionHandler: nil)
+        let selector = NSSelectorFromString("openURL:")
         var responder: UIResponder? = self
         while let current = responder {
-            if let app = current as? UIApplication {
-                app.open(url, options: [:], completionHandler: nil)
+            if current.responds(to: selector) {
+                current.perform(selector, with: url as NSURL)
                 return
             }
             responder = current.next

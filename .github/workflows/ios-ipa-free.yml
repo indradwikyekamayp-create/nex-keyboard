@@ -35,6 +35,8 @@ jobs:
 
       - name: Build iOS App + Keyboard Extension (Unsigned Free)
         run: |
+          mkdir -p build
+          set -o pipefail
           xcodebuild clean build \
             -project NexKeyboard.xcodeproj \
             -scheme NexKeyboard \
@@ -43,7 +45,11 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build/xcodebuild.log || {
+              echo "=== XCODEBUILD ERRORS ==="
+              grep -E "error:|fatal error:|BUILD FAILED" build/xcodebuild.log || tail -n 80 build/xcodebuild.log
+              exit 1
+            }
 
       - name: Package NexKeyboard-iOS-unsigned.ipa
         run: |
@@ -52,6 +58,14 @@ jobs:
           cp -R build/DerivedData/Build/Products/Release-iphoneos/NexKeyboard.app build/Payload/
           cd build && zip -qry NexKeyboard-iOS-unsigned.ipa Payload
           ls -lh NexKeyboard-iOS-unsigned.ipa
+
+      - name: Upload Build Log (if failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-failure-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7
 
       - name: Upload File .ipa (Siap Download Gratis)
         uses: actions/upload-artifact@v4
